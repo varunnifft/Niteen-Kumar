@@ -126,3 +126,26 @@ select,textarea,.lbl2 input,.pcard input,.pcard textarea,.pcard select{display:b
 @media print{header,.noprint,.tabs{display:none!important}body{background:#fff}main{padding:0}.report{box-shadow:none;padding:0}.report h2{-webkit-print-color-adjust:exact;print-color-adjust:exact}td,th,.kpis div{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 .rtw{box-shadow:none;border-radius:0}.report .pha{min-width:760px}
 @media print{.tw{overflow:visible}.report .pha{min-width:0}}
+/* bottom navigation + section drawer */
+body{padding-bottom:70px}
+#bnav{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;background:#263238;box-shadow:0 -2px 8px rgba(0,0,0,.3);padding-bottom:env(safe-area-inset-bottom)}
+#bnav a{flex:1;text-align:center;color:#fff;text-decoration:none;padding:7px 0 6px;font-size:17px;line-height:1.1}
+#bnav a small{display:block;font-size:10.5px;opacity:.85;margin-top:2px}
+#bnav a.off{opacity:.3}
+#bnav #secbtn{background:#ff6f00;border-radius:14px 14px 0 0}
+#drawer{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.45);display:none}
+#drawer.show{display:block}
+.dpanel{position:absolute;right:0;top:0;bottom:0;width:min(88vw,380px);background:#fff;overflow-y:auto;padding:0 0 80px;animation:slide .25s both}
+.dhead{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;background:#263238;color:#fff;position:sticky;top:0}
+.dhead a{color:#fff;font-size:20px;cursor:pointer}
+.dpanel details{border-bottom:1px solid #eceff1}
+.dpanel summary{padding:12px 16px;font-weight:700;cursor:pointer;border-left:5px solid}
+.dtabs{display:flex;flex-wrap:wrap;gap:6px;padding:4px 16px 8px}
+.dtabs a{background:#eceff1;color:#263238;border-radius:14px;padding:4px 10px;font-size:12.5px;text-decoration:none}
+.dtabs.extra{padding-top:14px}
+.darea{display:block;padding:8px 16px 8px 26px;color:#37474f;text-decoration:none;font-size:14px}
+.darea.on{background:#fff3e0;font-weight:700}
+h3.blue{color:#1565c0}
+ol.jobs li{margin-bottom:4px}
+ul.tips li::marker{content:"★ ";color:#f9a825}
+.num.maintenance{background:#1565c0}.num.operation{background:#2e7d32}.num.safety{background:#d84315}

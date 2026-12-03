@@ -68,6 +68,23 @@
         if (q) qs.push(q);
       });
     }
+    // Operation & maintenance questions
+    function tq(t, ansCol, n, tmpl) {
+      if (!t || t.rows.length < 3) return;
+      var col = t.rows.map(function (x) { return x[ansCol]; });
+      shuffle(t.rows.slice()).slice(0, n).forEach(function (r) {
+        var q = mk(tmpl(r), r[ansCol], col, t.head.map(function (hd, i) { return hd + ": " + r[i]; }).join(" | "));
+        if (q) qs.push(q);
+      });
+    }
+    tq(a.maint, 1, 2, function (r) { return "Maintenance – " + r[0] + ": which preventive task is correct?"; });
+    tq(a.kpi, 1, 2, function (r) { return "KPI – " + r[0] + ": what is the typical target?"; });
+    if (a.fails) tq({ head: ["Breakdown", "Cause", "Remedy"], rows: a.fails }, 2, 2, function (r) { return "Breakdown – " + r[0] + ": what is the correct remedy?"; });
+    if (a.ops && a.ops.length >= 2) {
+      var op = shuffle(a.ops.slice())[0];
+      var qo = mk("Which is a correct operator shift job in " + a.name + "?", op, UNSAFE, "Shift jobs: " + a.ops.join(" "));
+      if (qo) qs.push(qo);
+    }
     if (a.hazards && a.hazards.length) {
       var hz = shuffle(a.hazards.slice())[0];
       var q2 = mk("Which of these is a hazard in " + a.name + "?", hz, NOT_HAZ, "Listed hazards for this area: " + a.hazards.join("; ") + ".");

@@ -1,7 +1,22 @@
 (function () {
   var ORDER = ["safety", "coke", "sinter", "pellet", "bf"];
   var PL = {};
-  window.PLANTS.forEach(function (p) { PL[p.id] = p; });
+  // Merge operation & maintenance knowledge (om_*.js) into each plant.
+  var AFTER = { heating: "battery", fuel: "kiln", pci: "tuyere" };
+  window.PLANTS.forEach(function (p) {
+    PL[p.id] = p;
+    var om = (window.OM || {})[p.id] || {};
+    p.areas.forEach(function (a) { var x = om[a.id]; if (x) ["ops", "maint", "fails", "kpi", "tips"].forEach(function (k) { if (x[k]) a[k] = x[k]; }); });
+    ((window.OM_NEW || {})[p.id] || []).forEach(function (na) {
+      var pos = -1;
+      if (AFTER[na.id]) p.areas.forEach(function (a, i) { if (a.id === AFTER[na.id]) pos = i + 1; });
+      if (pos < 0) p.areas.push(na); else p.areas.splice(pos, 0, na);
+    });
+    p.procedures.forEach(function (pr) { pr.type = pr.type || (p.id === "safety" ? "Safety" : "Operation"); });
+    ((window.OM_PROCS || {})[p.id] || []).forEach(function (pr) { p.procedures.push(pr); });
+    p.kpis = (window.OM_KPI || {})[p.id];
+  });
+  var NAV = {};
   var app = document.getElementById("app");
   var KEY = "nk_training_progress_v1";
 
@@ -83,6 +98,8 @@
       body = '<p class="lead">' + esc(p.intro) + "</p><h3>Process flow</h3><div class=\"flow\">" +
         p.flow.map(function (f, i) { return '<span style="animation-delay:' + (i * 0.6) + 's">' + esc(f) + "</span>"; }).join('<b class="arr">→</b>') + "</div>" +
         (p.quality ? "<h3>" + (id === "bf" ? "Furnace health indicators" : "Product quality targets") + "</h3>" + table(p.quality) : "") +
+        (p.kpis ? "<h3>Plant productivity KPIs</h3>" + table(p.kpis) : "") +
+        (id !== "safety" ? '<div class="note">Each area covers: purpose, key parameters, operator shift jobs, preventive maintenance, breakdowns and remedies, productivity KPIs, best practices, hazards and a section quiz.</div>' : "") +
         '<a class="btn" href="#/p/' + id + '/areas">Start area training →</a>';
     } else if (tab === "areas") {
       body = p.areas.map(function (a, i) {
@@ -90,8 +107,13 @@
         return '<a class="row" href="#/p/' + id + "/area/" + a.id + '"><span class="num">' + (i + 1) + "</span><span>" + esc(a.name) + "<small>" + (sq != null ? "Section quiz best: " + sq + "%" : "Section quiz not taken") + "</small></span>" + (s.areas[a.id] ? '<span class="tick">' + (sq >= 70 ? "★" : "✓") + "</span>" : "") + "</a>";
       }).join("");
     } else if (tab === "procs") {
-      body = p.procedures.map(function (pr, i) {
-        return '<a class="row" href="#/p/' + id + "/proc/" + i + '"><span class="num">' + (i + 1) + "</span><span>" + esc(pr.title) + "<small>" + esc(pr.area) + " · " + pr.steps.length + " steps</small></span>" + (s.procs[i] ? '<span class="tick">✓</span>' : "") + "</a>";
+      var types = [];
+      p.procedures.forEach(function (pr) { if (types.indexOf(pr.type) < 0) types.push(pr.type); });
+      body = types.map(function (ty) {
+        return "<h3>" + esc(ty) + " procedures</h3>" + p.procedures.map(function (pr, i) {
+          if (pr.type !== ty) return "";
+          return '<a class="row" href="#/p/' + id + "/proc/" + i + '"><span class="num ' + ty.toLowerCase() + '">' + (i + 1) + "</span><span>" + esc(pr.title) + "<small>" + esc(pr.area) + " · " + pr.steps.length + " steps" + (s.pq[i] != null ? " · quiz " + s.pq[i] + "%" : "") + "</small></span>" + (s.procs[i] ? '<span class="tick">✓</span>' : "") + "</a>";
+        }).join("");
       }).join("");
     } else if (tab === "emerg") {
       body = '<p class="lead">First actions in the most likely emergencies. Raise the alarm first, make yourself safe, then act only if trained.</p>' +
@@ -112,6 +134,8 @@
     if (!a) return plant(id, "areas");
     var idx = p.areas.indexOf(a), next = p.areas[idx + 1];
     var s = pst(id); s.areas[aid] = 1; save(ST);
+    var prev = p.areas[idx - 1];
+    NAV = { prev: prev ? "#/p/" + id + "/area/" + prev.id : null, next: next ? "#/p/" + id + "/area/" + next.id : "#/p/" + id + "/procs", plant: id };
     app.innerHTML = header(a.name, "#/p/" + id + "/areas", p.color) + sceneBox(p) +
       "<main><p class=\"lead\">" + esc(a.purpose) + "</p>" +
       (a.equipment ? "<h3>Main equipment</h3><div class=\"chips\">" + a.equipment.map(function (e) { return "<span>" + esc(e) + "</span>"; }).join("") + "</div>" : "") +
@@ -119,23 +143,29 @@
       (a.list ? "<h3>Key points</h3>" + list(a.list) : "") +
       (a.note ? '<div class="note">' + esc(a.note) + "</div>" : "") +
       (a.problems ? "<h3>Common problems & first actions</h3>" + table({ head: ["Problem", "Sign", "First action"], rows: a.problems }) : "") +
+      (a.ops ? '<h3 class="blue">👷 Operator shift jobs</h3><ol class="jobs">' + a.ops.map(function (o) { return "<li>" + esc(o) + "</li>"; }).join("") + "</ol>" : "") +
+      (a.maint ? '<h3 class="blue">🔧 Preventive maintenance schedule</h3>' + table(a.maint) : "") +
+      (a.fails ? '<h3 class="blue">⚙ Common breakdowns & remedies</h3>' + table({ head: ["Breakdown", "Cause", "Remedy"], rows: a.fails }) : "") +
+      (a.kpi ? '<h3 class="blue">📈 Productivity KPIs & levers</h3>' + table(a.kpi) : "") +
+      (a.tips ? '<h3 class="blue">⭐ Best practices</h3>' + list(a.tips, "tips") : "") +
       (a.hazards ? '<h3 class="red">Hazards</h3>' + list(a.hazards, "haz") : "") +
       (a.controls ? '<h3 class="green">Safety controls</h3>' + list(a.controls, "ctl") : "") +
       '<div class="quizbox"><b>Section quiz</b><p>Check what you learned in this section before moving on.</p><a class="btn" href="#/p/' + id + "/aq/" + aid + '">Take the ' + esc(a.name) + " quiz →</a></div>" +
-      '<div class="navbtns">' + (next ? '<a class="btn ghost" href="#/p/' + id + "/area/" + next.id + '">Skip to: ' + esc(next.name) + " →</a>" : '<a class="btn ghost" href="#/p/' + id + '/procs">Go to practical procedures →</a>') + "</div></main>";
+      '<div class="navbtns"><a class="btn ghost" href="#/p/' + id + '/areas">☰ All ' + esc(p.short) + ' sections</a>' + (next ? '<a class="btn ghost" href="#/p/' + id + "/area/" + next.id + '">Next: ' + esc(next.name) + " →</a>" : '<a class="btn ghost" href="#/p/' + id + '/procs">Go to practical procedures →</a>') + "</div></main>";
     focusScene(a.focus);
   }
 
-  var FOCUS = { "Coke oven battery": "battery", "By-product plant / battery": "byproduct", "Sinter strand": "strand", "Ignition hood": "ignition", "Rotary kiln": "kiln", "Balling": "balling", "Cast house": "casthouse", "Tuyere platform": "tuyere", "Hot blast stoves": "stoves", "All plants": "rules", "Bunkers, gas mains, tanks, kilns": "confined", "Gas zones": "gas" };
+  var FOCUS = { "Grinding": "grind","Coke oven battery": "battery", "By-product plant / battery": "byproduct", "Sinter strand": "strand", "Ignition hood": "ignition", "Rotary kiln": "kiln", "Balling": "balling", "Cast house": "casthouse", "Tuyere platform": "tuyere", "Hot blast stoves": "stoves", "All plants": "rules", "Bunkers, gas mains, tanks, kilns": "confined", "Gas zones": "gas" };
   function proc(id, i) {
     var p = PL[id], pr = p.procedures[i], cur = 0;
     if (!pr) return plant(id, "procs");
+    NAV = { prev: i > 0 ? "#/p/" + id + "/proc/" + (i - 1) : null, next: i < p.procedures.length - 1 ? "#/p/" + id + "/proc/" + (i + 1) : "#/p/" + id + "/quiz", plant: id };
     app.innerHTML = header(pr.title, "#/p/" + id + "/procs", p.color) + sceneBox(p) +
       '<main><div class="chips ppe">' + pr.ppe.map(function (x) { return "<span>🦺 " + esc(x) + "</span>"; }).join("") + "</div>" +
       '<div class="permit">📋 ' + esc(pr.permit) + "</div>" +
       '<div class="progress"><span id="pbar"></span></div><div id="stepbox"></div>' +
       '<div class="navbtns"><button id="prev" class="btn ghost">← Back</button><button id="nxt" class="btn">Next →</button></div>' +
-      '<h3>All steps</h3><ol class="steps" id="allsteps">' + pr.steps.map(function (st, k) { return '<li data-k="' + k + '"><b>' + esc(st.t) + "</b> – " + esc(st.d) + "</li>"; }).join("") + "</ol></main>";
+      '<div class="navbtns"><a class="btn ghost" href="#/p/' + id + '/procs">☰ All ' + esc(p.short) + ' procedures</a><a class="btn ghost" href="#/p/' + id + '/areas">Area sections</a></div><h3>All steps</h3><ol class="steps" id="allsteps">' + pr.steps.map(function (st, k) { return '<li data-k="' + k + '"><b>' + esc(st.t) + "</b> – " + esc(st.d) + "</li>"; }).join("") + "</ol></main>";
     focusScene(FOCUS[pr.area]);
     function show() {
       var st = pr.steps[cur];
@@ -159,7 +189,11 @@
 
   function test(id) {
     var p = PL[id];
-    runQuiz(p.short + " test", "#/p/" + id + "/quiz", p.color, p.quiz, function (res) {
+    // Final test = plant questions + a mix of section questions (operation, maintenance, KPIs).
+    var mix = [];
+    p.areas.forEach(function (a) { mix = mix.concat(window.areaQuiz(p, a).slice(0, 2)); });
+    mix = mix.sort(function () { return Math.random() - .5; }).slice(0, 15);
+    runQuiz(p.short + " test", "#/p/" + id + "/quiz", p.color, p.quiz.concat(mix), function (res) {
       var s = pst(id); if (res > (s.quiz || 0)) s.quiz = res; save(ST);
       return '<a class="btn ghost" href="#/p/' + id + '/areas">Revise areas</a><a class="btn" href="' + (res >= 70 ? "#/cert" : "#/p/" + id + "/test") + '">' + (res >= 70 ? "View certificate" : "Retry test") + "</a>";
     });
@@ -227,7 +261,47 @@
     };
   }
 
+  // Bottom navigation + "Go to section" drawer on every page.
+  function drawNav() {
+    var old = document.getElementById("bnav"); if (old) old.remove();
+    var oldd = document.getElementById("drawer"); if (oldd) oldd.remove();
+    var cur = location.hash || "#/";
+    var bar = document.createElement("nav"); bar.id = "bnav";
+    bar.innerHTML = '<a href="#/">🏠<small>Home</small></a>' +
+      '<a class="' + (NAV.prev ? "" : "off") + '" href="' + (NAV.prev || "#") + '">◀<small>Previous</small></a>' +
+      '<a id="secbtn" href="#">☰<small>Sections</small></a>' +
+      '<a class="' + (NAV.next ? "" : "off") + '" href="' + (NAV.next || "#") + '">▶<small>Next</small></a>' +
+      '<a href="#/psm">🛡<small>PSM</small></a>';
+    document.body.appendChild(bar);
+    var d = document.createElement("div"); d.id = "drawer";
+    d.innerHTML = '<div class="dpanel"><div class="dhead"><b>Go to section</b><a id="dclose">✕</a></div>' +
+      ORDER.map(function (id) {
+        var p = PL[id];
+        return '<details' + (NAV.plant === id ? " open" : "") + '><summary style="border-color:' + p.color + '">' + esc(p.name) + "</summary>" +
+          '<div class="dtabs"><a href="#/p/' + id + '">Overview</a><a href="#/p/' + id + '/procs">Procedures</a><a href="#/p/' + id + '/emerg">Emergency</a><a href="#/p/' + id + '/videos">Videos</a><a href="#/p/' + id + '/quiz">Final test</a></div>' +
+          p.areas.map(function (a, i) { var u = "#/p/" + id + "/area/" + a.id; return '<a class="darea' + (cur === u ? " on" : "") + '" href="' + u + '">' + (i + 1) + ". " + esc(a.name) + "</a>"; }).join("") + "</details>";
+      }).join("") +
+      '<div class="dtabs extra"><a href="#/psm">PSM report builder</a><a href="#/videos">Video library</a><a href="#/cert">Certificates</a></div></div>';
+    document.body.appendChild(d);
+    document.getElementById("secbtn").onclick = function (e) { e.preventDefault(); d.classList.add("show"); };
+    document.getElementById("dclose").onclick = function () { d.classList.remove("show"); };
+    d.onclick = function (e) { if (e.target === d || e.target.tagName === "A" && e.target.id !== "dclose" && e.target.getAttribute("href")) d.classList.remove("show"); };
+    var offs = bar.querySelectorAll("a.off"); for (var i = 0; i < offs.length; i++) offs[i].onclick = function (e) { e.preventDefault(); };
+  }
   function route() {
+    NAV = {};
+    routeInner();
+    var h = (location.hash || "#/").slice(2).split("/");
+    if (h[0] === "p" && !NAV.plant) NAV.plant = h[1];
+    if (h[0] === "p" && !h[2] || (h[0] === "p" && ["overview", "areas", "procs", "emerg", "videos", "quiz"].indexOf(h[2]) >= 0)) {
+      var tabs = ["overview", "areas", "procs", "emerg", "videos", "quiz"], ti = Math.max(0, tabs.indexOf(h[2] || "overview")), oi = ORDER.indexOf(h[1]);
+      NAV.prev = ti > 0 ? "#/p/" + h[1] + "/" + tabs[ti - 1] : (oi > 0 ? "#/p/" + ORDER[oi - 1] : null);
+      NAV.next = ti < tabs.length - 1 ? "#/p/" + h[1] + "/" + tabs[ti + 1] : (oi < ORDER.length - 1 ? "#/p/" + ORDER[oi + 1] : null);
+    }
+    if (!h[0]) { NAV.next = "#/p/safety"; }
+    drawNav();
+  }
+  function routeInner() {
     var h = (location.hash || "#/").slice(2).split("/");
     window.scrollTo(0, 0);
     if (h[0] === "p" && PL[h[1]]) {
