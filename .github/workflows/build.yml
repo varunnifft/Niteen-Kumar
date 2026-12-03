@@ -40,7 +40,9 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: gradle --no-daemon assembleRelease bundleRelease
+        run: |
+          set -o pipefail
+          gradle --no-daemon --stacktrace assembleRelease bundleRelease 2>&1 | tee build.log
 
       - name: Rename outputs
         run: |
@@ -65,3 +67,14 @@ jobs:
           files: |
             out/Iron_Making_Training.apk
             out/Iron_Making_Training.aab
+
+      - name: Publish build log on failure
+        if: failure()
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: buildlog-${{ github.run_number }}
+          name: Build log ${{ github.run_number }} (failed)
+          target_commitish: ${{ github.sha }}
+          prerelease: true
+          make_latest: false
+          files: build.log
