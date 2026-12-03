@@ -68,6 +68,16 @@
         if (q) qs.push(q);
       });
     }
+    // Type questions: recognise each type from its description
+    var TT = ((window.TYPES || {})[plant.id] || {})[a.id];
+    if (TT && TT.length > 1) {
+      var names = TT.map(function (x) { return x.n; });
+      shuffle(TT.slice()).slice(0, 3).forEach(function (x) {
+        var qt = mk("Which " + a.name + " type is this: \"" + x.tag + "\"?", x.n, names, x.what);
+        if (qt) qs.push(qt);
+        if (x.par && x.par.length) { var pr = x.par[0]; var qp = mk(x.n + " – " + pr[0] + ": typical value?", pr[1], TT.map(function (y) { return y.par && y.par[0] ? y.par[0][1] : ""; }).concat(["Not measured", "Zero"]).filter(Boolean), ""); if (qp) qs.push(qp); }
+      });
+    }
     // Operation & maintenance questions
     function tq(t, ansCol, n, tmpl) {
       if (!t || t.rows.length < 3) return;

@@ -138,6 +138,7 @@
     NAV = { prev: prev ? "#/p/" + id + "/area/" + prev.id : null, next: next ? "#/p/" + id + "/area/" + next.id : "#/p/" + id + "/procs", plant: id };
     app.innerHTML = header(a.name, "#/p/" + id + "/areas", p.color) + sceneBox(p) +
       "<main><p class=\"lead\">" + esc(a.purpose) + "</p>" +
+      '<div id="typebox"></div>' +
       (a.equipment ? "<h3>Main equipment</h3><div class=\"chips\">" + a.equipment.map(function (e) { return "<span>" + esc(e) + "</span>"; }).join("") + "</div>" : "") +
       (a.table ? "<h3>Key parameters</h3>" + table(a.table) : "") +
       (a.list ? "<h3>Key points</h3>" + list(a.list) : "") +
@@ -153,6 +154,39 @@
       '<div class="quizbox"><b>Section quiz</b><p>Check what you learned in this section before moving on.</p><a class="btn" href="#/p/' + id + "/aq/" + aid + '">Take the ' + esc(a.name) + " quiz →</a></div>" +
       '<div class="navbtns"><a class="btn ghost" href="#/p/' + id + '/areas">☰ All ' + esc(p.short) + ' sections</a>' + (next ? '<a class="btn ghost" href="#/p/' + id + "/area/" + next.id + '">Next: ' + esc(next.name) + " →</a>" : '<a class="btn ghost" href="#/p/' + id + '/procs">Go to practical procedures →</a>') + "</div></main>";
     focusScene(a.focus);
+    typeBlock(id, a);
+  }
+
+  // ----- Type selector + in-depth module for the chosen type -----
+  function typeBlock(id, a) {
+    var box = document.getElementById("typebox");
+    var T = ((window.TYPES || {})[id] || {})[a.id];
+    if (!box || !T || !T.length) return;
+    ST.cfg = ST.cfg || {};
+    var key = id + "/" + a.id, sel = ST.cfg[key] || T[0].id;
+    var t = T.filter(function (x) { return x.id === sel; })[0] || T[0];
+    var L = function (arr, cls) { return arr && arr.length ? '<ul class="' + (cls || "") + '">' + arr.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>" : ""; };
+    var uid = "fl_" + a.id + "_" + t.id;
+    box.innerHTML = '<div class="typesel"><b>Select the type used in your plant</b><div class="tchips">' +
+      T.map(function (x) { return '<a data-t="' + x.id + '" class="' + (x.id === t.id ? "on" : "") + '">' + esc(x.n) + "</a>"; }).join("") + "</div></div>" +
+      '<div class="tcard"><div class="tbadge">In-depth module</div><h2>' + esc(t.n) + '</h2><p class="ttag">' + esc(t.tag) + "</p><p>" + esc(t.what) + "</p>" +
+      '<h3>▶ How it works (animated)</h3><div class="flowbox">' + window.flowSVG(t.flow, uid) + '</div><div class="fctl"><button class="btn ghost" id="fpp">⏸ Pause</button><small>Tap a step to jump</small></div>' +
+      '<ol class="fsteps" id="' + uid + '_l">' + t.flow.map(function (f, i) { return '<li data-i="' + i + '"><b>' + esc(f[1]) + "</b> – " + esc(f[2]) + "</li>"; }).join("") + "</ol>" +
+      (t.eq ? "<h3>Main equipment</h3><div class=\"chips\">" + t.eq.map(function (e) { return "<span>" + esc(e) + "</span>"; }).join("") + "</div>" : "") +
+      (t.par ? "<h3>Key parameters</h3>" + table({ head: ["Parameter", "Typical value"], rows: t.par }) : "") +
+      '<div class="pc"><div><h4>✔ Advantages</h4>' + L(t.pro, "ctl") + '</div><div><h4>✖ Limitations</h4>' + L(t.con, "haz") + "</div></div>" +
+      (t.ops ? '<h3 class="blue">👷 Operating this type</h3>' + L(t.ops) : "") +
+      (t.mnt ? '<h3 class="blue">🔧 Maintaining this type</h3>' + L(t.mnt) : "") +
+      (t.saf ? '<h3 class="red">⚠ Safety for this type</h3>' + L(t.saf, "haz") : "") +
+      (t.vid ? '<h3>🎬 Videos on this type</h3><div class="vids">' + t.vid.map(function (q) { return '<a class="vid" href="https://www.youtube.com/results?search_query=' + encodeURIComponent(q) + '" target="_blank"><span class="play s">🔍</span><span>' + esc(q) + "<small>YouTube search</small></span></a>"; }).join("") + "</div>" : "") +
+      (T.length > 1 ? "<h3>Compare all types</h3>" + table({ head: ["Type", "Recognise it by", "Main advantage", "Main limitation"], rows: T.map(function (x) { return [x.n, x.tag, (x.pro || [""])[0], (x.con || [""])[0]]; }) }) : "") +
+      "</div><h3>General area knowledge</h3>";
+    var ctl = window.flowPlay(uid, uid + "_l", t.flow.length);
+    document.getElementById("fpp").onclick = function () { this.textContent = ctl.toggle() ? "⏸ Pause" : "▶ Play"; };
+    var lis = box.querySelectorAll(".fsteps li, .fnode");
+    for (var i = 0; i < lis.length; i++) lis[i].onclick = function () { ctl.show(+this.getAttribute("data-i")); };
+    var ch = box.querySelectorAll(".tchips a");
+    for (var j = 0; j < ch.length; j++) ch[j].onclick = function () { ST.cfg[key] = this.getAttribute("data-t"); save(ST); typeBlock(id, a); };
   }
 
   var FOCUS = { "Grinding": "grind","Coke oven battery": "battery", "By-product plant / battery": "byproduct", "Sinter strand": "strand", "Ignition hood": "ignition", "Rotary kiln": "kiln", "Balling": "balling", "Cast house": "casthouse", "Tuyere platform": "tuyere", "Hot blast stoves": "stoves", "All plants": "rules", "Bunkers, gas mains, tanks, kilns": "confined", "Gas zones": "gas" };
