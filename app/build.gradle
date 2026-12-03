@@ -1,0 +1,45 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Release signing: reads the upload keystore from app/release.jks and passwords from
+// environment variables (set as GitHub secrets). Without them, release builds fall back
+// to the debug key so the APK still installs for testing.
+def ksFile = file("release.jks")
+def hasKeystore = ksFile.exists() && System.getenv("KEYSTORE_PASSWORD") != null
+
+android {
+    namespace 'com.nk.ironmakingtraining'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId "com.nk.ironmakingtraining"
+        minSdk 24
+        targetSdk 36
+        versionCode 1
+        versionName "1.0"
+    }
+
+    signingConfigs {
+        release {
+            if (hasKeystore) {
+                storeFile ksFile
+                storePassword System.getenv("KEYSTORE_PASSWORD")
+                keyAlias System.getenv("KEY_ALIAS") ?: "nkupload"
+                keyPassword System.getenv("KEY_PASSWORD") ?: System.getenv("KEYSTORE_PASSWORD")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig hasKeystore ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

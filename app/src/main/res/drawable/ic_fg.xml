@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- blast furnace silhouette -->
+    <path android:fillColor="#90A4AE" android:pathData="M46,30h16l6,22l3,6l-3,8h-28l-3,-8l3,-6z" />
+    <path android:fillColor="#FF6F00" android:pathData="M41,66h26l-2,6h-22z" />
+    <path android:fillColor="#FFB300" android:pathData="M48,72h12l-2,6h-8z" />
+    <!-- NK -->
+    <path android:fillColor="#FFFFFF" android:pathData="M38,38h4l7,10v-10h4v18h-4l-7,-10v10h-4z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M56,38h4v7l6,-7h5l-7,8l7,10h-5l-5,-7l-1,1v6h-4z" />
+</vector>
