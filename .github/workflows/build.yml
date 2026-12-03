@@ -20,8 +20,6 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - uses: android-actions/setup-android@v3
-
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.14.3'
@@ -57,9 +55,13 @@ jobs:
           path: out/*
 
       - name: Publish GitHub Release (direct download links)
-        if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('build-{0}', github.run_number) }}
+          name: Iron Making Training build ${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          make_latest: true
+          body: Direct install APK for Android phones. Download Iron_Making_Training.apk on your phone and tap to install (allow "Install unknown apps" once).
           files: |
             out/Iron_Making_Training.apk
             out/Iron_Making_Training.aab
