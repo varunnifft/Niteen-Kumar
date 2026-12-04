@@ -189,3 +189,17 @@ ol.sug li.high{background:#ffebee;border-left:4px solid #e53935}ol.sug li.med{ba
 .warnt{color:#c62828}.fd{background:#fff3e0;color:#e65100;border-radius:8px;padding:1px 6px;font-weight:600}
 details.prev{margin:8px 0}details.prev pre{white-space:pre-wrap;background:#263238;color:#eceff1;padding:10px;border-radius:8px;font-size:11.5px;max-height:260px;overflow:auto}
 .rhead h1{padding:0 46px}@media(max-width:480px){.rhead h1{font-size:16px}}
+/* process step pages */
+.flow a{background:#fff;border:2px solid #b0bec5;border-radius:20px;padding:5px 10px;font-size:13px;animation:flowhl 6s infinite;text-decoration:none;color:#263238}
+.stepnav{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px}
+.stepnav a{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#cfd8dc;color:#37474f;text-decoration:none;font-weight:700;font-size:13px}
+.stepnav a.done{background:#a5d6a7;color:#1b5e20}.stepnav a.on{background:#ff6f00;color:#fff;transform:scale(1.15)}
+h2.sth{margin:2px 0 6px;font-size:20px}
+.chk{background:#fff;border-radius:12px;margin-bottom:10px;box-shadow:0 1px 5px rgba(0,0,0,.1);overflow:hidden;animation:rise .4s both}
+.chkh{display:flex;gap:10px;align-items:center;padding:10px 12px;background:#eceff1}
+.cnum{background:#1565c0;color:#fff;border-radius:50%;min-width:24px;height:24px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700}
+.chkg{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:#eceff1}
+.chkg div{background:#fff;padding:8px 10px;font-size:13.5px}
+.chkg small{display:block;color:#78909c;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.3px}
+.chkg .ok{background:#f1f8e9}.chkg .nok{background:#fff3f0}
+@media(max-width:380px){.chkg{grid-template-columns:1fr}}

@@ -92,16 +92,22 @@
   function plant(id, tab) {
     var p = PL[id], s = pst(id);
     tab = tab || "overview";
-    var tabs = [["overview", "Overview"], ["areas", "Areas"], ["procs", "Procedures"], ["emerg", "Emergency"], ["videos", "Videos"], ["quiz", "Final test"]];
+    var tabs = [["overview", "Overview"], ["steps", "Process steps"], ["areas", "Areas"], ["procs", "Procedures"], ["emerg", "Emergency"], ["videos", "Videos"], ["quiz", "Final test"]];
     s.aq = s.aq || {}; s.pq = s.pq || {};
     var body = "";
     if (tab === "overview") {
       body = '<p class="lead">' + esc(p.intro) + "</p><h3>Process flow</h3><div class=\"flow\">" +
-        p.flow.map(function (f, i) { return '<span style="animation-delay:' + (i * 0.6) + 's">' + esc(f) + "</span>"; }).join('<b class="arr">→</b>') + "</div>" +
+        p.flow.map(function (f, i) { return '<a href="#/p/' + id + "/step/" + i + '" style="animation-delay:' + (i * 0.6) + 's">' + esc(f) + "</a>"; }).join('<b class="arr">→</b>') + "</div>" +
+        '<p class="small">Tap any step to see what to check, how to check it, and suggestions.</p>' +
         (p.quality ? "<h3>" + (id === "bf" ? "Furnace health indicators" : "Product quality targets") + "</h3>" + table(p.quality) : "") +
         (p.kpis ? "<h3>Plant productivity KPIs</h3>" + table(p.kpis) : "") +
         (id !== "safety" ? '<div class="note">Each area covers: purpose, key parameters, operator shift jobs, preventive maintenance, breakdowns and remedies, productivity KPIs, best practices, hazards and a section quiz.</div>' : "") +
         '<a class="btn" href="#/p/' + id + '/areas">Start area training →</a>';
+    } else if (tab === "steps") {
+      var S = (window.STEPS || {})[id] || [];
+      body = '<p class="lead">Walk through the process step by step. Each step lists what to check, how to check it, how often, the OK limit and what to do if it is not OK, plus suggestions.</p>' +
+        p.flow.map(function (f, i) { var st = S[i] || { c: [] }; var sq = (s.sq || {})[i];
+          return '<a class="row" href="#/p/' + id + "/step/" + i + '"><span class="num">' + (i + 1) + "</span><span>" + esc(f) + "<small>" + st.c.length + " checks" + (sq != null ? " · quiz " + sq + "%" : "") + "</small></span></a>"; }).join("");
     } else if (tab === "areas") {
       body = p.areas.map(function (a, i) {
         var sq = s.aq[a.id];
@@ -189,6 +195,46 @@
     for (var i = 0; i < lis.length; i++) lis[i].onclick = function () { ctl.show(+this.getAttribute("data-i")); };
     var ch = box.querySelectorAll(".tchips a");
     for (var j = 0; j < ch.length; j++) ch[j].onclick = function () { ST.cfg[key] = this.getAttribute("data-t"); save(ST); typeBlock(id, a); };
+  }
+
+  function stepPage(id, i) {
+    var p = PL[id], S = (window.STEPS || {})[id] || [], st = S[i];
+    if (!st || !p.flow[i]) return plant(id, "steps");
+    var n = p.flow.length;
+    NAV = { prev: i > 0 ? "#/p/" + id + "/step/" + (i - 1) : "#/p/" + id + "/steps", next: i < n - 1 ? "#/p/" + id + "/step/" + (i + 1) : "#/p/" + id + "/areas", plant: id };
+    app.innerHTML = header(p.flow[i], "#/p/" + id + "/steps", p.color) + sceneBox(p) +
+      '<main><div class="stepnav">' + p.flow.map(function (f, k) { return '<a href="#/p/' + id + "/step/" + k + '" class="' + (k === i ? "on" : k < i ? "done" : "") + '" title="' + esc(f) + '">' + (k + 1) + "</a>"; }).join("") + "</div>" +
+      '<div class="sn">Process step ' + (i + 1) + " of " + n + "</div><h2 class=\"sth\">" + esc(p.flow[i]) + '</h2><p class="lead">' + esc(st.w) + "</p>" +
+      '<h3 class="blue">🔍 Checks: what, how, when, OK limit, action</h3>' +
+      st.c.map(function (c, k) {
+        return '<div class="chk"><div class="chkh"><span class="cnum">' + (k + 1) + "</span><b>" + esc(c[0]) + "</b></div>" +
+          '<div class="chkg"><div><small>How to check</small>' + esc(c[1]) + "</div><div><small>When / how often</small>" + esc(c[2]) + '</div><div class="ok"><small>OK when</small>' + esc(c[3]) + '</div><div class="nok"><small>If not OK</small>' + esc(c[4]) + "</div></div></div>";
+      }).join("") +
+      '<h3 class="blue">💡 Suggestions</h3>' + list(st.g, "tips") +
+      '<div class="quizbox"><b>Step quiz</b><p>Test what to check at this step.</p><a class="btn" href="#/p/' + id + "/sq/" + i + '">Take the step quiz →</a></div>' +
+      '<div class="navbtns">' + (i > 0 ? '<a class="btn ghost" href="#/p/' + id + "/step/" + (i - 1) + '">← ' + esc(p.flow[i - 1]) + "</a>" : "") + (i < n - 1 ? '<a class="btn" href="#/p/' + id + "/step/" + (i + 1) + '">' + esc(p.flow[i + 1]) + " →</a>" : '<a class="btn" href="#/p/' + id + '/areas">Area training →</a>') + "</div></main>";
+    focusScene(st.f);
+  }
+  function stepQuestions(p, i) {
+    var S = (window.STEPS || {})[p.id] || [], st = S[i], all = [];
+    S.forEach(function (x) { x.c.forEach(function (c) { all.push(c); }); });
+    var sh = function (a) { return a.slice().sort(function () { return Math.random() - .5; }); };
+    var qs = [];
+    st.c.forEach(function (c) {
+      var wrongOk = sh(all.filter(function (x) { return x[3] !== c[3]; }).map(function (x) { return x[3]; })).slice(0, 3);
+      var o = sh([c[3]].concat(wrongOk)); qs.push({ q: p.flow[i] + " – " + c[0] + ": when is it OK?", o: o, a: o.indexOf(c[3]), e: "How to check: " + c[1] + ". If not OK: " + c[4] + "." });
+      var wrongHow = sh(all.filter(function (x) { return x[1] !== c[1]; }).map(function (x) { return x[1]; })).slice(0, 3);
+      var o2 = sh([c[1]].concat(wrongHow)); qs.push({ q: p.flow[i] + " – how do you check " + c[0].toLowerCase() + "?", o: o2, a: o2.indexOf(c[1]), e: "Frequency: " + c[2] + "." });
+    });
+    return sh(qs).slice(0, 8);
+  }
+  function stepTest(id, i) {
+    var p = PL[id];
+    if (!((window.STEPS || {})[id] || [])[i]) return plant(id, "steps");
+    runQuiz("Quiz: " + p.flow[i], "#/p/" + id + "/step/" + i, p.color, stepQuestions(p, i), function (res) {
+      var s = pst(id); s.sq = s.sq || {}; if (res > (s.sq[i] || 0)) s.sq[i] = res; save(ST);
+      return '<a class="btn ghost" href="#/p/' + id + "/step/" + i + '">Revise step</a>' + (i < p.flow.length - 1 ? '<a class="btn" href="#/p/' + id + "/step/" + (i + 1) + '">Next step →</a>' : '<a class="btn" href="#/p/' + id + '/areas">Area training →</a>');
+    });
   }
 
   var FOCUS = { "Grinding": "grind","Coke oven battery": "battery", "By-product plant / battery": "byproduct", "Sinter strand": "strand", "Ignition hood": "ignition", "Rotary kiln": "kiln", "Balling": "balling", "Cast house": "casthouse", "Tuyere platform": "tuyere", "Hot blast stoves": "stoves", "All plants": "rules", "Bunkers, gas mains, tanks, kilns": "confined", "Gas zones": "gas" };
@@ -314,7 +360,7 @@
       ORDER.map(function (id) {
         var p = PL[id];
         return '<details' + (NAV.plant === id ? " open" : "") + '><summary style="border-color:' + p.color + '">' + esc(p.name) + "</summary>" +
-          '<div class="dtabs"><a href="#/p/' + id + '">Overview</a><a href="#/p/' + id + '/procs">Procedures</a><a href="#/p/' + id + '/emerg">Emergency</a><a href="#/p/' + id + '/videos">Videos</a><a href="#/p/' + id + '/quiz">Final test</a>' + (id !== "safety" ? '<a class="dsm" href="#/smart/' + id + '/' + p.areas[0].id + '">🧠 Smart Module</a>' : "") + '</div>' +
+          '<div class="dtabs"><a href="#/p/' + id + '">Overview</a><a href="#/p/' + id + '/steps">Process steps</a><a href="#/p/' + id + '/procs">Procedures</a><a href="#/p/' + id + '/emerg">Emergency</a><a href="#/p/' + id + '/videos">Videos</a><a href="#/p/' + id + '/quiz">Final test</a>' + (id !== "safety" ? '<a class="dsm" href="#/smart/' + id + '/' + p.areas[0].id + '">🧠 Smart Module</a>' : "") + '</div>' +
           p.areas.map(function (a, i) { var u = "#/p/" + id + "/area/" + a.id; return '<a class="darea' + (cur === u ? " on" : "") + '" href="' + u + '">' + (i + 1) + ". " + esc(a.name) + "</a>"; }).join("") + "</details>";
       }).join("") +
       '<div class="dtabs extra"><a href="#/psm">PSM report builder</a><a href="#/videos">Video library</a><a href="#/cert">Certificates</a></div></div>';
@@ -329,8 +375,8 @@
     routeInner();
     var h = (location.hash || "#/").slice(2).split("/");
     if (h[0] === "p" && !NAV.plant) NAV.plant = h[1];
-    if (h[0] === "p" && !h[2] || (h[0] === "p" && ["overview", "areas", "procs", "emerg", "videos", "quiz"].indexOf(h[2]) >= 0)) {
-      var tabs = ["overview", "areas", "procs", "emerg", "videos", "quiz"], ti = Math.max(0, tabs.indexOf(h[2] || "overview")), oi = ORDER.indexOf(h[1]);
+    if (h[0] === "p" && !h[2] || (h[0] === "p" && ["overview", "steps", "areas", "procs", "emerg", "videos", "quiz"].indexOf(h[2]) >= 0)) {
+      var tabs = ["overview", "steps", "areas", "procs", "emerg", "videos", "quiz"], ti = Math.max(0, tabs.indexOf(h[2] || "overview")), oi = ORDER.indexOf(h[1]);
       NAV.prev = ti > 0 ? "#/p/" + h[1] + "/" + tabs[ti - 1] : (oi > 0 ? "#/p/" + ORDER[oi - 1] : null);
       NAV.next = ti < tabs.length - 1 ? "#/p/" + h[1] + "/" + tabs[ti + 1] : (oi < ORDER.length - 1 ? "#/p/" + ORDER[oi + 1] : null);
     }
@@ -344,6 +390,8 @@
       if (h[2] === "area") return area(h[1], h[3]);
       if (h[2] === "proc") return proc(h[1], +h[3]);
       if (h[2] === "test") return test(h[1]);
+      if (h[2] === "step") return stepPage(h[1], +h[3]);
+      if (h[2] === "sq") return stepTest(h[1], +h[3]);
       if (h[2] === "aq") return areaTest(h[1], h[3]);
       if (h[2] === "pq") return procTest(h[1], +h[3]);
       return plant(h[1], h[2]);
