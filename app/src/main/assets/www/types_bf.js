@@ -152,7 +152,7 @@ window.TYPES.bf = {
     { id: "pci", n: "With PCI", tag: "Pulverised coal is blown through a lance into each tuyere",
       what: "Coal lances inject pulverised coal into the blowpipe; it burns in the raceway and replaces part of the coke.",
       flow: [["stove", "Stoves", "Hot blast."], ["lance", "PCI lance", "Coal injected into blowpipe."], ["tuyere", "Tuyere", "Coal + blast enter."], ["furnace", "Raceway", "Coal burns; flame temperature drops slightly."]],
-      eq: ["PCI lances", "Distributor", "Flow meters"], par: [["PCI rate", "120-200 kg/tHM"]],
+      eq: ["PCI lances", "Distributor", "Flow meters"], par: [["PCI rate", "180-270 kg/tHM"]],
       pro: ["Lower coke rate", "Lower cost"], con: ["Needs O2 and high HBT at high rates"], ops: ["Watch lance and burnout"], mnt: ["Lance wear"], saf: ["Coal dust, lance backfire"], vid: ["pulverised coal injection blast furnace animation"] },
     { id: "pcio2", n: "PCI + oxygen enrichment", tag: "Extra oxygen is added to the blast to support high coal rates",
       what: "Oxygen is added to cold blast (or by oxy-coal lances) to raise flame temperature and productivity, allowing high PCI rates.",

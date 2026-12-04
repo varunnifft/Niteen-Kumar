@@ -37,7 +37,7 @@ window.PLANTS.push({
     {
       id: "tuyere", name: "Tuyere platform & PCI", focus: "tuyere",
       purpose: "Deliver hot blast, coal and oxygen evenly into the furnace through 20-40 water-cooled copper tuyeres.",
-      table: { head: ["Parameter", "Typical value", "Tells you"], rows: [["Blast pressure", "2.5-4.5 kg/cm²", "Rising = poor permeability / hanging"], ["O2 enrichment", "2-6%", "Flame temperature, productivity"], ["PCI rate", "120-200 kg/tHM", "Coke replacement"], ["RAFT", "2,050-2,300 °C", "Low = cold; high = hanging risk"], ["Cooling water ΔT", "Plant limits", "Rise or loss = burnt tuyere"]] },
+      table: { head: ["Parameter", "Typical value", "Tells you"], rows: [["Blast pressure", "2.5-4.5 kg/cm²", "Rising = poor permeability / hanging"], ["O2 enrichment", "2-6%", "Flame temperature, productivity"], ["PCI rate", "180-270 kg/tHM", "Coke replacement"], ["RAFT", "2,050-2,300 °C", "Low = cold; high = hanging risk"], ["Cooling water ΔT", "Plant limits", "Rise or loss = burnt tuyere"]] },
       note: "Peep sight: bright and active = normal; dark = cold, scaffold or slag; flickering lumps = PCI lance issue; vapour or dark patch = leaking tuyere.",
       hazards: ["CO and hot gas back-flow when off blast", "Molten slag from tuyere", "Burns", "Heavy lifting", "Steam from water leaks"]
     },

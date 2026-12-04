@@ -115,7 +115,7 @@ window.OM.bf = {
     ops: ["Look through every peep sight each hour; report dark or leaking tuyeres.", "Check cooling water flow and ΔT for each tuyere.", "Check PCI distribution and lance position.", "Watch blast volume, pressure and O2 enrichment trends."],
     maint: { head: ["Equipment", "Preventive task", "Frequency"], rows: [["Tuyere cooling circuit", "Flow, ΔT, leak test", "Every shift"], ["Blowpipes / tuyere stocks", "Refractory, bellows, skin temperature", "Daily"], ["PCI lances", "Wear, position", "Weekly"], ["Peep sights", "Glass cleaning", "Daily"]] },
     fails: [["Tuyere burnt", "Liquid iron contact, poor cooling", "Change tuyere, check hearth condition"], ["Blowpipe hot spot", "Refractory failure", "Cool externally, change at stop"]],
-    kpi: { head: ["KPI", "Target", "How to improve"], rows: [["Tuyere failures", "Below 1-2 per month", "Water quality, stable furnace"], ["PCI rate", "150-200 kg/tHM", "Coal quality, O2, distribution"]] },
+    kpi: { head: ["KPI", "Target", "How to improve"], rows: [["Tuyere failures", "Below 1-2 per month", "Water quality, stable furnace"], ["PCI rate", "180-270 kg/tHM", "Coal quality, O2, distribution"]] },
     tips: ["Even blast and coal distribution around the tuyeres gives a symmetric furnace."]
   },
   body: {
@@ -150,11 +150,11 @@ window.OM.bf = {
 window.OM_NEW.bf = [
   { id: "pci", name: "PCI plant", focus: "tuyere",
     purpose: "Pulverised coal injection replaces part of the coke. Coal is dried and ground, collected in a bag filter, held in pressurised injection vessels and blown through lances into each tuyere.",
-    table: { head: ["Parameter", "Typical value", "Why"], rows: [["Mill outlet temperature", "About 80-90 °C (plant limit)", "Drying vs fire risk"], ["O2 in mill system", "Below about 12% (inerted)", "Explosion prevention"], ["Coal fineness", "About 80% below 75-90 µm", "Burnout in raceway"], ["Injection rate", "150-200 kg/tHM", "Coke replacement"], ["Coal moisture", "Below about 1-2%", "Flow and burnout"]] },
+    table: { head: ["Parameter", "Typical value", "Why"], rows: [["Mill outlet temperature", "About 80-90 °C (plant limit)", "Drying vs fire risk"], ["O2 in mill system", "Below about 12% (inerted)", "Explosion prevention"], ["Coal fineness", "About 80% below 75-90 µm", "Burnout in raceway"], ["Injection rate", "180-270 kg/tHM", "Coke replacement"], ["Coal moisture", "Below about 1-2%", "Flow and burnout"]] },
     ops: ["Hourly: mill temperature, O2, CO in bag filter and bins.", "Check injection rate and distribution to each tuyere.", "Watch vessel pressure and conveying gas."],
     maint: { head: ["Equipment", "Preventive task", "Frequency"], rows: [["Coal mill", "Rollers, table, classifier", "Monthly"], ["Bag filter", "Bags, pulse valves", "Weekly"], ["Injection vessels", "Valves, pressure tests", "Weekly / statutory"], ["Lances and hoses", "Wear, blockage", "Weekly"]] },
     fails: [["Lance blockage", "Wet coal, low velocity", "Purge, check moisture"], ["CO rise in bin", "Smouldering coal", "Inert with N2, empty bin"]],
-    kpi: { head: ["KPI", "Target", "How to improve"], rows: [["PCI rate", "150-200 kg/tHM", "O2 enrichment, HBT, coal quality"], ["Replacement ratio", "About 0.8-0.9 kg coke/kg coal", "Fine grinding, good burnout"]] },
+    kpi: { head: ["KPI", "Target", "How to improve"], rows: [["PCI rate", "180-270 kg/tHM", "O2 enrichment, HBT, coal quality"], ["Replacement ratio", "About 0.8-0.9 kg coke/kg coal", "Fine grinding, good burnout"]] },
     hazards: ["Coal dust explosion", "Fire in bins", "High-pressure vessels", "N2 asphyxiation"],
     controls: ["Inerting with N2", "CO and O2 monitoring", "Explosion vents", "Pressure vessel testing"],
     tips: ["Never stop blast with PCI running: PCI and O2 stop first."] },
@@ -162,7 +162,7 @@ window.OM_NEW.bf = [
     purpose: "The shift engineer keeps the furnace thermally stable and permeable. Thermal state is read from HM temperature and Si; permeability from blast pressure, shaft pressure drop and burden descent; gas use from ηCO and top temperature.",
     table: { head: ["Signal", "Means", "Typical action"], rows: [["HM Si rising, temp high", "Furnace getting hot", "Cut fuel slightly (PCI/coke), raise blast"], ["HM Si falling, temp low", "Furnace cooling", "Raise fuel, HBT, reduce blast or O2"], ["Blast pressure rising, descent irregular", "Permeability loss / hanging", "Reduce blast, check burden fines, correct distribution"], ["ηCO falling", "Poor gas use / channelling", "Adjust charging pattern"], ["Slag basicity off target", "Burden chemistry", "Correct flux / sinter basicity"]] },
     ops: ["Every hour: blast, pressure, descent, top temperatures, ηCO.", "Every cast: HM temperature, Si, S; slag analysis.", "Every shift: burden calculation update, raw material quality review.", "Coordinate with sinter, coke and stock house on quality and stock."],
-    kpi: { head: ["KPI", "Target", "How to improve"], rows: [["Productivity", "2.2-2.8 t/m³ WV/day", "Burden quality, O2, HBT, top pressure"], ["Fuel rate", "About 500-530 kg/tHM", "Gas use, HBT, burden quality"], ["Coke rate (with PCI)", "About 330-380 kg/tHM", "PCI rate, CSR"], ["Slag rate", "250-350 kg/tHM", "Higher Fe burden, low ash coke"], ["HM Si variation", "Low (±0.1%)", "Stable burden and fuel"]] },
+    kpi: { head: ["KPI", "Target", "How to improve"], rows: [["Productivity", "3-5 t/m³ WV/day", "Burden quality, O2, HBT, top pressure"], ["Fuel rate", "About 500-530 kg/tHM", "Gas use, HBT, burden quality"], ["Coke rate (with PCI)", "About 280-350 kg/tHM", "PCI rate, CSR"], ["Slag rate", "250-350 kg/tHM", "Higher Fe burden, low ash coke"], ["HM Si variation", "Low (±0.1%)", "Stable burden and fuel"]] },
     hazards: ["CO during field checks", "Molten metal sampling"],
     controls: ["Personal CO monitor", "Aluminised PPE for sampling"],
     tips: ["Stability beats peak output: small, early corrections.", "Good sinter and coke quality are the foundation of BF productivity."] }
@@ -197,9 +197,9 @@ window.OM_PROCS.bf = [
     ]}
 ];
 window.OM_KPI.bf = { head: ["Plant KPI", "Typical good value", "Main levers"], rows: [
-  ["Productivity", "2.2-2.8 t/m³ WV/day", "Burden quality, O2, HBT, top pressure"],
+  ["Productivity", "3-5 t/m³ WV/day", "Burden quality, O2, HBT, top pressure"],
   ["Fuel rate", "500-530 kg/tHM", "Gas utilisation, HBT, burden"],
-  ["Coke rate / PCI", "330-380 / 150-200 kg/tHM", "Coke CSR, PCI system"],
+  ["Coke rate / PCI", "280-350 / 180-270 kg/tHM", "Coke CSR, PCI system"],
   ["Hot blast temperature", "1,150-1,250 °C", "Stove operation"],
   ["Slag rate", "250-350 kg/tHM", "Fe in burden, coke ash"],
   ["Availability", "Above 98%", "Planned maintenance, no unplanned stops"],

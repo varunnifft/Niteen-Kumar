@@ -82,6 +82,7 @@
     app.innerHTML = header("Iron Making Learning Module") +
       '<main><section class="hero"><h2>Plant Training &amp; Certification</h2><p>Blast furnace, sinter, pellet and coke oven: area-wise training, animated process visuals, practical procedures, safety and certification tests.</p>' +
       '<p class="rule">Complete <b>Common Safety</b> first. Pass mark for every plant test: 70%.</p></section>' + cards +
+      '<a class="card smartc" href="#/smart/bf/casthouse"><div class="cbody"><h2>🧠 Smart Module: import plant data</h2><p>Upload Excel, Word, PDF or CSV plant data for any area. The app creates a working procedure, suggestions and safety considerations from it.</p></div></a>' +
       '<a class="card psmc" href="#/psm"><div class="cbody"><h2>🛡 Safety: PSM Report Builder</h2><p>Enter area details, hazards, photos and documents. Get a standard Process Safety Management report (OSHA 1910.119, PHA, risk matrix, action plan) as PDF.</p></div></a>' +
       '<a class="card" href="#/videos"><div class="cbody"><h2>▶ Video library</h2><p>Researched process and safety / PSM videos for every plant.</p></div></a>' +
       '<a class="card" href="#/cert"><div class="cbody"><h2>My certificates</h2><p>Plant tests passed and certificates you can show to your in-charge.</p></div></a>' +
@@ -151,6 +152,7 @@
       (a.tips ? '<h3 class="blue">⭐ Best practices</h3>' + list(a.tips, "tips") : "") +
       (a.hazards ? '<h3 class="red">Hazards</h3>' + list(a.hazards, "haz") : "") +
       (a.controls ? '<h3 class="green">Safety controls</h3>' + list(a.controls, "ctl") : "") +
+      (id !== "safety" ? '<a class="smartcard" href="#/smart/' + id + "/" + aid + '"><b>🧠 Smart Module: import your plant data</b><span>Upload Excel, Word, PDF or CSV data for this area. Get a working procedure, suggestions and safety considerations based on your data.</span></a>' : "") +
       '<div class="quizbox"><b>Section quiz</b><p>Check what you learned in this section before moving on.</p><a class="btn" href="#/p/' + id + "/aq/" + aid + '">Take the ' + esc(a.name) + " quiz →</a></div>" +
       '<div class="navbtns"><a class="btn ghost" href="#/p/' + id + '/areas">☰ All ' + esc(p.short) + ' sections</a>' + (next ? '<a class="btn ghost" href="#/p/' + id + "/area/" + next.id + '">Next: ' + esc(next.name) + " →</a>" : '<a class="btn ghost" href="#/p/' + id + '/procs">Go to practical procedures →</a>') + "</div></main>";
     focusScene(a.focus);
@@ -312,7 +314,7 @@
       ORDER.map(function (id) {
         var p = PL[id];
         return '<details' + (NAV.plant === id ? " open" : "") + '><summary style="border-color:' + p.color + '">' + esc(p.name) + "</summary>" +
-          '<div class="dtabs"><a href="#/p/' + id + '">Overview</a><a href="#/p/' + id + '/procs">Procedures</a><a href="#/p/' + id + '/emerg">Emergency</a><a href="#/p/' + id + '/videos">Videos</a><a href="#/p/' + id + '/quiz">Final test</a></div>' +
+          '<div class="dtabs"><a href="#/p/' + id + '">Overview</a><a href="#/p/' + id + '/procs">Procedures</a><a href="#/p/' + id + '/emerg">Emergency</a><a href="#/p/' + id + '/videos">Videos</a><a href="#/p/' + id + '/quiz">Final test</a>' + (id !== "safety" ? '<a class="dsm" href="#/smart/' + id + '/' + p.areas[0].id + '">🧠 Smart Module</a>' : "") + '</div>' +
           p.areas.map(function (a, i) { var u = "#/p/" + id + "/area/" + a.id; return '<a class="darea' + (cur === u ? " on" : "") + '" href="' + u + '">' + (i + 1) + ". " + esc(a.name) + "</a>"; }).join("") + "</details>";
       }).join("") +
       '<div class="dtabs extra"><a href="#/psm">PSM report builder</a><a href="#/videos">Video library</a><a href="#/cert">Certificates</a></div></div>';
@@ -348,6 +350,7 @@
     }
     if (h[0] === "cert") return cert();
     window.__nkName = ST._name || "";
+    if (h[0] === "smart") { NAV.plant = h[1]; return window.SMART(app, header, h[1], h[2]); }
     if (h[0] === "psm") {
       if (h[1] === "edit") return window.PSM.edit(app, header, h[2]);
       if (h[1] === "view") return window.PSM.view(app, header, h[2]);
