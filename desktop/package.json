@@ -1,0 +1,34 @@
+{
+  "name": "stove-heating-module",
+  "productName": "Stove Heating Module",
+  "version": "1.0.0",
+  "description": "Blast furnace hot blast stove heating module",
+  "author": "Niteen Kumar",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "local.stove.heating",
+    "productName": "Stove Heating Module",
+    "copyright": "Niteen Kumar",
+    "files": ["main.js", "www/**/*"],
+    "directories": { "output": "dist" },
+    "win": { "target": ["nsis", "portable"] },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Stove Heating Module",
+      "artifactName": "StoveHeatingModule-Setup.exe"
+    },
+    "portable": { "artifactName": "StoveHeatingModule-Portable.exe" }
+  }
+}
