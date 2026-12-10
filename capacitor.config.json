@@ -1,0 +1,7 @@
+{
+  "appId": "local.stove.heating",
+  "appName": "Stove Heating Module",
+  "webDir": "www",
+  "server": { "androidScheme": "http", "cleartext": true },
+  "plugins": { "CapacitorHttp": { "enabled": true } }
+}

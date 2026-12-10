@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stove heating module</title>
+<meta name="claude:search" content="Blast furnace hot blast stove heating calculator. Enter target hot blast temperature, on-blast time and stove count by form, CSV/Excel upload or SCADA gateway; it lists missing inputs, then gives BF gas flow, gas valve opening, combustion air and a dome and waste-gas reference pattern, with a valve-position fallback when flow transmitters fail. Control-room style, light and dark.">
+
+<style>
+:root{--bg:#f3f1ee;--panel:#fff;--ink:#1d2227;--mute:#5d6770;--line:#d9d5cf;--heat:#c2410c;--heat-bg:#fdeee5;--cool:#1f5f8b;--good:#1b7f4b;--warn:#a86400;--bad:#b42318;--bad-bg:#fdecea;--warn-bg:#fff4dc;--good-bg:#e6f4ec;
+--sans:'IBM Plex Sans',system-ui,sans-serif;--mono:'IBM Plex Mono',ui-monospace,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14181b;--panel:#1c2125;--ink:#e6e8ea;--mute:#98a2ab;--line:#2f373d;--heat:#f08a55;--heat-bg:#33231a;--cool:#6cb2e0;--good:#4cc384;--warn:#e8b04a;--bad:#f27b70;--bad-bg:#3a1f1c;--warn-bg:#352b14;--good-bg:#15301f;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#14181b;--panel:#1c2125;--ink:#e6e8ea;--mute:#98a2ab;--line:#2f373d;--heat:#f08a55;--heat-bg:#33231a;--cool:#6cb2e0;--good:#4cc384;--warn:#e8b04a;--bad:#f27b70;--bad-bg:#3a1f1c;--warn-bg:#352b14;--good-bg:#15301f;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 var(--sans)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{padding:18px 20px 12px;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between;border-bottom:1px solid var(--line)}
+h1{margin:0;font-size:22px;font-weight:600;letter-spacing:-.01em}
+.sub{color:var(--mute);margin:2px 0 0;font-size:13px}
+.pills{display:flex;gap:8px;flex-wrap:wrap}
+.pill{font:500 12px var(--mono);padding:4px 10px;border-radius:99px;border:1px solid var(--line);background:var(--panel);color:var(--mute)}
+.pill.good{color:var(--good);background:var(--good-bg);border-color:transparent}.pill.warn{color:var(--warn);background:var(--warn-bg);border-color:transparent}.pill.bad{color:var(--bad);background:var(--bad-bg);border-color:transparent}
+main{display:grid;grid-template-columns:minmax(300px,420px) minmax(0,1fr);gap:16px;padding:16px 20px 40px;align-items:start}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin-bottom:16px;min-width:0}
+.card h2{margin:0 0 10px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);font-weight:600}
+.tabs{display:flex;gap:4px;margin-bottom:12px;border-bottom:1px solid var(--line)}
+.tab{background:none;border:0;border-bottom:2px solid transparent;padding:8px 12px;font:500 13px var(--sans);color:var(--mute);cursor:pointer}
+.tab[aria-selected=true]{color:var(--ink);border-bottom-color:var(--heat)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--cool);outline-offset:1px}
+.grp{margin:0 0 14px}.grp h3{margin:0 0 6px;font-size:12px;color:var(--heat);font-weight:600}
+.f{display:grid;grid-template-columns:minmax(0,1fr) 92px 16px;gap:6px;align-items:center;margin-bottom:5px}
+.f label{font-size:13px;overflow-wrap:anywhere}.f .req{color:var(--bad)}
+.f input,.f select,.in{width:100%;font:13px var(--mono);padding:5px 6px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink);min-width:0}
+.f .u{font:11px var(--mono);color:var(--mute)}
+.f .src{grid-column:1/-1;font:10.5px var(--mono);color:var(--mute);margin-top:-3px}
+.f.miss input{border-color:var(--bad);background:var(--bad-bg)}
+.btn{font:500 13px var(--sans);padding:6px 12px;border-radius:5px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.btn.pri{background:var(--heat);border-color:var(--heat);color:#fff}.btn:hover{filter:brightness(1.07)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.note{font-size:12.5px;color:var(--mute);margin:6px 0}
+.drop{border:1.5px dashed var(--line);border-radius:8px;padding:14px;margin:8px 0;background:var(--bg)}
+.drop b{display:block;margin-bottom:4px}
+pre.tpl{font:11.5px/1.5 var(--mono);background:var(--bg);border:1px solid var(--line);padding:8px;border-radius:6px;max-height:140px;overflow:auto;margin:6px 0}
+.alert{border-radius:8px;padding:12px 14px;margin-bottom:16px;border:1px solid transparent}
+.alert.bad{background:var(--bad-bg);color:var(--bad)}.alert.warn{background:var(--warn-bg);color:var(--warn)}.alert.good{background:var(--good-bg);color:var(--good)}
+.alert h2{margin:0 0 6px;font-size:14px;text-transform:none;letter-spacing:0;color:inherit}
+.alert ul{margin:6px 0 0;padding:0;list-style:none}.alert li{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:5px 0;color:var(--ink)}
+.alert li span.n{flex:1 1 180px}
+.alert li input{width:100px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:16px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.kpi .l{font-size:11.5px;color:var(--mute)}.kpi .v{font:500 22px var(--mono);margin-top:2px;font-variant-numeric:tabular-nums}.kpi .s{font:11.5px var(--mono);color:var(--mute)}
+.kpi.hot .v{color:var(--heat)}
+.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;font:12.5px var(--mono);font-variant-numeric:tabular-nums}
+th,td{padding:5px 8px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}th{color:var(--mute);font-weight:500;font-size:11.5px}th:first-child,td:first-child{text-align:left}
+tr.p1 td:first-child{border-left:3px solid var(--heat)}tr.p2 td:first-child{border-left:3px solid var(--cool)}
+svg text{fill:var(--mute);font:11px var(--mono)}svg .grid{stroke:var(--line);stroke-width:1}svg .ax{stroke:var(--mute)}
+.lg{display:flex;gap:14px;flex-wrap:wrap;font:12px var(--mono);color:var(--mute);margin-top:4px}.lg i{display:inline-block;width:18px;height:0;border-top:2.5px solid;vertical-align:middle;margin-right:5px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.verdict{border-left:4px solid var(--heat);padding:8px 12px;background:var(--heat-bg);border-radius:0 6px 6px 0;margin:10px 0}
+.verdict b{display:block;margin-bottom:2px}
+.tagrow{display:grid;grid-template-columns:110px minmax(0,1fr);gap:6px;margin-bottom:4px;align-items:center;font-size:12.5px}
+.tagrow code{font:12px var(--mono)}
+.ok{color:var(--good)}.er{color:var(--bad)}
+</style>
+<header>
+  <div>
+    <h1>Stove heating module</h1>
+    <p class="sub">Gas, valve opening and combustion air for a hot blast stove cycle, with a fallback when the flow transmitters can't be trusted.</p>
+  </div>
+  <div class="pills"><span class="pill" id="pSrc">Inputs: example values</span><span class="pill" id="pMode">Mode: normal</span><button class="btn" id="thm" type="button">Theme</button></div>
+</header>
+<main>
+<section id="inputs">
+  <div class="card">
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" aria-selected="true" data-t="man" type="button">Manual</button>
+      <button class="tab" role="tab" aria-selected="false" data-t="file" type="button">File upload</button>
+      <button class="tab" role="tab" aria-selected="false" data-t="scada" type="button">SCADA</button>
+    </div>
+    <div id="t-man">
+      <div class="row"><button class="btn" id="clr" type="button">Clear all values</button><button class="btn" id="ex" type="button">Load example</button></div>
+      <p class="note">Example values are shown on first load. Replace them with your plant data. Red fields are required.</p>
+      <div id="fields"></div>
+    </div>
+    <div id="t-file" hidden>
+      <div class="drop"><b>1. Parameter file (CSV or Excel)</b>
+        <p class="note" style="margin-top:0">Columns: <code>parameter, value</code>. Parameter can be the key, the label or a common alias. Only matched rows are used; the rest are listed.</p>
+        <input type="file" id="fP" accept=".csv,.txt,.xlsx,.xls">
+        <div class="note" id="fPmsg"></div>
+        <div class="row"><button class="btn" id="tplB" type="button">Show CSV template</button></div>
+        <pre class="tpl" id="tpl" hidden></pre>
+      </div>
+      <div class="drop"><b>2. Cycle trend file (CSV or Excel)</b>
+        <p class="note" style="margin-top:0">Columns: time (minutes into gas phase, or timestamps), dome, waste gas, and optionally gas valve %, gas flow, air flow.</p>
+        <div class="row"><select id="trRole" class="in" style="width:auto"><option value="act">Use as actual (current) cycle</option><option value="ref">Use as reference (best past cycle)</option></select></div>
+        <input type="file" id="fT" accept=".csv,.txt,.xlsx,.xls">
+        <div class="note" id="fTmsg"></div>
+      </div>
+    </div>
+    <div id="t-scada" hidden>
+      <p class="note">A browser page can't speak OPC UA or Modbus directly. Point it at a gateway (Ignition, Kepware, Node-RED or a small script) that returns tag values as JSON. A hosted page is usually blocked from reaching plant networks, so for live use open the downloaded file from a plant PC.</p>
+      <div class="row"><select id="sMode" class="in"><option value="sim">Simulated SCADA (test the flow)</option><option value="rest">REST/JSON gateway</option></select></div>
+      <div id="sRest">
+        <div class="tagrow"><span>Gateway URL</span><input class="in" id="sUrl" placeholder="http://10.0.0.5:8080/tags"></div>
+        <div class="tagrow"><span>Poll (s)</span><input class="in" id="sPoll" type="number" value="10" min="2"></div>
+      </div>
+      <div id="sSim">
+        <div class="tagrow"><span>Deviation</span><select class="in" id="sDev"><option value="none">Follows reference</option><option value="air">Air too high</option><option value="short">Heat input short</option></select></div>
+        <div class="tagrow"><span>Gas FT</span><select class="in" id="sFt"><option value="ok">Healthy</option><option value="flat">Frozen / reads air</option></select></div>
+        <div class="tagrow"><span>Speed</span><select class="in" id="sSpd"><option value="1">1 s = 1 min</option><option value="0.5">1 s = 30 s</option></select></div>
+      </div>
+      <h3 style="font-size:12px;color:var(--heat);margin:12px 0 6px">Tag map (blank = not used)</h3>
+      <div id="tagmap"></div>
+      <div class="row"><button class="btn pri" id="sGo" type="button">Connect</button><button class="btn" id="sStop" type="button">Stop</button></div>
+      <div class="note" id="sMsg">Not connected.</div>
+    </div>
+  </div>
+</section>
+<section id="out">
+  <div id="missing"></div>
+  <div id="results"></div>
+</section>
+</main>
+<script src="xlsx.full.min.js" onerror="void 0"></script>
+<script>
+/* ===== Parameters ===== */
+const G={T:'Targets and cycle',B:'Cold and hot blast',F:'BF gas',V:'Gas valve',A:'Combustion air',L:'Temperatures and limits',P:'Firing phases'};
+const PARAMS=[
+{k:'hbt',l:'Desired hot blast temp (HBT)',u:'°C',g:'T',crit:1,al:['hot blast','hbt target']},
+{k:'t_blast',l:'On-blast time per stove',u:'min',g:'T',crit:1,sug:45,al:['blast time','on blast']},
+{k:'nstoves',l:'Number of stoves',u:'',g:'T',crit:1,sug:3,al:['stoves']},
+{k:'t_rest',l:'Changeover and settling (total)',u:'min',g:'T',def:10},
+{k:'t_gas_o',l:'Gas time override',u:'min',g:'T',opt:1,al:['gas time']},
+{k:'blast_flow',l:'Blast flow',u:'Nm³/min',g:'B',crit:1,al:['blast','blast volume']},
+{k:'cbt',l:'Cold blast temp',u:'°C',g:'B',crit:1,sug:200,al:['cold blast']},
+{k:'cp_air',l:'Mean Cp of blast',u:'kJ/Nm³K',g:'B',def:1.38},
+{k:'co',l:'Gas CO',u:'% vol',g:'F',crit:1,sug:23},
+{k:'h2',l:'Gas H₂',u:'% vol',g:'F',def:3},
+{k:'ch4',l:'Gas CH₄',u:'% vol',g:'F',def:0.3},
+{k:'cv_o',l:'Gas CV override',u:'MJ/Nm³',g:'F',opt:1,al:['calorific value','cv']},
+{k:'gas_p',l:'Gas header pressure',u:'kPa',g:'F',crit:1,al:['gas pressure']},
+{k:'burn_dp',l:'Burner and line back pressure',u:'kPa',g:'F',def:2},
+{k:'gv_qmax',l:'Gas valve max flow at rated ΔP',u:'Nm³/h',g:'V',crit:1,al:['valve qmax','gas valve cv flow']},
+{k:'gv_dp',l:'Gas valve rated ΔP',u:'kPa',g:'V',def:10},
+{k:'gv_ch',l:'Gas valve characteristic',u:'',g:'V',def:'eq',sel:[['eq','Equal %'],['lin','Linear']]},
+{k:'gv_R',l:'Rangeability R (equal %)',u:'',g:'V',def:50},
+{k:'ex',l:'Excess air',u:'%',g:'A',def:6,al:['excess air']},
+{k:'lmin',l:'Minimum air ratio λ',u:'',g:'A',def:1.02},
+{k:'lmax',l:'Maximum air ratio λ',u:'',g:'A',def:1.25},
+{k:'av_qmax',l:'Air valve max flow at rated ΔP',u:'Nm³/h',g:'A',opt:1,al:['air valve qmax']},
+{k:'av_ratio',l:'Air ΔP, actual / rated',u:'',g:'A',def:1},
+{k:'dome_max',l:'Dome temp limit',u:'°C',g:'L',def:1350,al:['dome limit']},
+{k:'dome_0',l:'Dome temp at gas start',u:'°C',g:'L',def:1240},
+{k:'wg_max',l:'Waste gas temp limit',u:'°C',g:'L',def:380,al:['waste gas limit']},
+{k:'wg_0',l:'Waste gas temp at gas start',u:'°C',g:'L',def:150},
+{k:'amb',l:'Ambient temp',u:'°C',g:'L',def:30},
+{k:'shell',l:'Shell and wall loss',u:'% of input',g:'L',def:3},
+{k:'eta_o',l:'Efficiency override',u:'%',g:'L',opt:1,al:['efficiency']},
+{k:'ff_frac',l:'Full-flame share of gas time',u:'%',g:'P',def:45},
+{k:'ff_r',l:'Full-flame / hold gas ratio',u:'',g:'P',def:1.5},
+{k:'burn_max',l:'Burner max gas flow',u:'Nm³/h',g:'P',opt:1}
+];
+const EXAMPLE={hbt:1150,t_blast:45,nstoves:3,blast_flow:5000,cbt:200,co:23,h2:3,ch4:0.3,gas_p:10,gv_qmax:180000};
+const P={};PARAMS.forEach(p=>P[p.k]={v:null,src:''});
+const $=s=>document.querySelector(s);
+const num=x=>{const n=parseFloat(String(x).replace(',','.'));return isNaN(n)?null:n};
+const has=k=>P[k].v!==null&&P[k].v!==''&&!(typeof P[k].v==='number'&&isNaN(P[k].v));
+const par=k=>PARAMS.find(p=>p.k===k);
+const val=k=>has(k)?P[k].v:par(k).def;
+function setP(k,v,src){const p=par(k);if(p.sel){P[k].v=v;P[k].src=src;return}const n=num(v);P[k].v=n;P[k].src=n===null?'':src}
+function loadExample(){PARAMS.forEach(p=>{P[p.k].v=null;P[p.k].src=''});for(const k in EXAMPLE){P[k].v=EXAMPLE[k];P[k].src='Example'}}
+
+/* ===== Engine ===== */
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+function valveFwd(x,ch,R){const f=ch==='lin'?x:Math.pow(R,x-1);return ch==='lin'?x:f}
+function valveInv(f,ch,R){if(f<=0)return 0;if(ch==='lin')return f;if(f<1/R)return 0;return 1+Math.log(f)/Math.log(R)}
+function engine(){
+  const miss=PARAMS.filter(p=>p.crit&&!has(p.k));
+  if(miss.length)return{ok:false,miss};
+  const v=val,r={};
+  const n=v('nstoves');r.n=n;r.tBlast=v('t_blast');
+  r.tCycle=n*r.tBlast;
+  r.tGas=has('t_gas_o')?v('t_gas_o'):r.tCycle-r.tBlast-v('t_rest');
+  if(r.tGas<=5)return{ok:false,miss:[],err:'Gas time works out to '+r.tGas.toFixed(0)+' min. Raise the stove count or on-blast time, or enter a gas time override.'};
+  const co=v('co')/100,h2=v('h2')/100,ch4=v('ch4')/100;
+  r.cv=has('cv_o')?v('cv_o'):12.63*co+10.79*h2+35.8*ch4;
+  r.stoich=(0.5*co+0.5*h2+2*ch4)/0.21;
+  r.lam0=1+v('ex')/100;
+  r.airPer=r.stoich*r.lam0;
+  r.fgv=1+r.airPer-0.5*(co+h2);
+  r.qHeat=v('blast_flow')*r.tBlast*v('cp_air')*(v('hbt')-v('cbt'))/1000; // MJ
+  const wgAvg=0.4*v('wg_0')+0.6*v('wg_max');
+  r.stackLoss=r.fgv*1.40*(wgAvg-v('amb'))/(r.cv*1000);
+  r.eta=has('eta_o')?v('eta_o')/100:clamp(1-r.stackLoss-v('shell')/100,0.5,0.95);
+  r.kL=(typeof LEARN!=='undefined')?LEARN.k:1;r.kv=(typeof LEARN!=='undefined')?LEARN.kv:1;r.V=r.qHeat/(r.eta*r.cv)*r.kL; // Nm3
+  const f1=v('ff_frac')/100,rr=v('ff_r');
+  r.t1=f1*r.tGas;r.t2=r.tGas-r.t1;
+  r.q2=r.V/(rr*r.t1+r.t2)*60;r.q1=rr*r.q2;r.qAvg=r.V/r.tGas*60;
+  r.dp=Math.max(0.1,v('gas_p')-v('burn_dp'));
+  r.dpK=Math.sqrt(r.dp/v('gv_dp'));
+  r.ch=v('gv_ch');r.R=v('gv_R');
+  r.gQ=x=>v('gv_qmax')*valveFwd(x,r.ch,r.R)*r.dpK*r.kv;
+  r.gX=q=>valveInv(q/(v('gv_qmax')*r.dpK*r.kv),r.ch,r.R);
+  r.hasAv=has('av_qmax');
+  r.aK=Math.sqrt(v('av_ratio'));
+  r.aX=q=>r.hasAv?valveInv(q/(v('av_qmax')*r.aK),r.ch,r.R):null;
+  r.x1=r.gX(r.q1);r.x2=r.gX(r.q2);r.xAvg=r.gX(r.qAvg);
+  r.a1=r.q1*r.airPer;r.a2=r.q2*r.airPer;
+  r.warn=[];
+  const sat=q=>q/(v('gv_qmax')*r.dpK);
+  if(sat(r.q1)>0.97)r.warn.push('Full-flame gas ('+fmt(r.q1,0)+' Nm³/h) is at or above what the gas valve can pass at this ΔP. Check valve size, header pressure, or lengthen the gas time.');
+  else if(r.x1>0.92)r.warn.push('Valve opening in the full-flame phase is above 92%, so there is little room to trim.');
+  if(has('burn_max')&&r.q1>v('burn_max'))r.warn.push('Full-flame gas exceeds the burner maximum of '+fmt(v('burn_max'),0)+' Nm³/h.');
+  if(v('hbt')>v('dome_max')-80)r.warn.push('HBT is within 80 °C of the dome limit. Hot blast is normally 100 to 150 °C below dome temperature.');
+  if(v('co')+v('h2')<12)r.warn.push('Gas is very lean (CO+H₂ below 12%). Consider enrichment with COG or natural gas.');
+  r.dome=t=>{const a=v('dome_0'),b=v('dome_max');if(t>=r.t1)return b;return a+(b-a)*(1-Math.exp(-3*t/r.t1))/(1-Math.exp(-3))};
+  r.wg=t=>{const a=v('wg_0'),b=v('wg_max');return a+(b-a)*Math.pow(clamp(t/r.tGas,0,1),1.8)};
+  r.sched=[];
+  for(let t=0;t<=r.tGas+0.01;t+=5){const p1=t<r.t1;const q=p1?r.q1:r.q2;r.sched.push({t,p1,q,x:p1?r.x1:r.x2,a:q*r.airPer,ax:r.aX(q*r.airPer),dome:r.dome(t),wg:r.wg(t)})}
+  if(r.sched[r.sched.length-1].t<r.tGas-0.5){const q=r.q2;r.sched.push({t:r.tGas,p1:false,q,x:r.x2,a:q*r.airPer,ax:r.aX(q*r.airPer),dome:r.dome(r.tGas),wg:r.wg(r.tGas)})}
+  r.at=t=>t<r.t1?{q:r.q1,x:r.x1}:{q:r.q2,x:r.x2};
+  r.ok=true;return r;
+}
+function fmt(x,d){if(x===null||x===undefined||isNaN(x))return'n/a';return Number(x).toLocaleString('en-US',{minimumFractionDigits:d||0,maximumFractionDigits:d||0})}
+
+/* ===== Trend, reference, validation, advisor ===== */
+let ACT={t:[],dome:[],wg:[],gv:[],gft:[],aft:[]};
+let REF=null;
+function interp(ts,ys,t){if(!ts.length)return null;if(t<=ts[0])return ys[0];for(let i=1;i<ts.length;i++){if(t<=ts[i]){const f=(t-ts[i-1])/((ts[i]-ts[i-1])||1);return ys[i-1]+f*(ys[i]-ys[i-1])}}return ys[ys.length-1]}
+function refAt(R,t,key){if(REF&&REF[key]&&REF[key].some(x=>x!==null)){const T=REF.t[REF.t.length-1]||1;const tt=t/R.tGas*T;const ts=[],ys=[];REF.t.forEach((a,i)=>{if(REF[key][i]!==null&&REF[key][i]!==undefined){ts.push(a);ys.push(REF[key][i])}});return interp(ts,ys,tt)}return key==='dome'?R.dome(t):R.wg(t)}
+function lastIdx(a){for(let i=a.length-1;i>=0;i--)if(a[i]!==null&&a[i]!==undefined&&!isNaN(a[i]))return i;return -1}
+function valAt(A,key,t){const ts=[],ys=[];A.t.forEach((x,i)=>{const y=A[key][i];if(y!==null&&y!==undefined&&!isNaN(y)){ts.push(x);ys.push(y)}});return ts.length?interp(ts,ys,t):null}
+function validateFT(R,A,force){
+  const out={gas:{s:'n/a',why:'no data'},air:{s:'n/a',why:'no data'},fault:!!force};
+  const i=A.t.length-1;if(i<0){if(force)out.gas={s:'Bad',why:'marked faulty by operator'};return out}
+  const tNow=A.t[i];
+  const chk=(key,expect,span,name)=>{
+    const xs=[];A.t.forEach((t,j)=>{if(t>=tNow-5&&A[key][j]!==null&&A[key][j]!==undefined&&!isNaN(A[key][j]))xs.push(A[key][j])});
+    if(!xs.length)return{s:'n/a',why:'no data'};
+    const last=xs[xs.length-1];
+    if(last<0||last>1.3*span)return{s:'Bad',why:'reading '+fmt(last,0)+' is outside 0 to '+fmt(1.3*span,0)};
+    if(xs.length>=5&&Math.max(...xs)-Math.min(...xs)<0.002*span)return{s:'Bad',why:'flat for 5 min at '+fmt(last,0)};
+    if(expect&&expect>0&&Math.abs(last-expect)/expect>0.3)return{s:'Suspect',why:'reads '+fmt(last,0)+' vs '+fmt(expect,0)+' expected from valve position'};
+    return{s:'Good',why:'agrees with valve model'}};
+  const gvNow=valAt(A,'gv',tNow);
+  const eg=gvNow!==null?R.gQ(gvNow/100):R.at(tNow).q;
+  out.gas=chk('gft',eg,val('gv_qmax'),'gas');
+  out.air=chk('aft',eg*R.airPer,Math.max(R.a1*1.3,1),'air');
+  if(force)out.gas={s:'Bad',why:'marked faulty by operator'};
+  out.fault=!!force||out.gas.s==='Bad'||out.air.s==='Bad';
+  return out;
+}
+function advise(R,A){
+  const i=A.t.length-1;if(i<1)return null;
+  const t=A.t[i];let j=-1,bd=1e9;for(let q=0;q<i;q++){const d=Math.abs(A.t[q]-(t-10));if(d<bd){bd=d;j=q}}
+  if(j<0)return null;const w=t-A.t[j];if(w<2)return null;
+  const D=valAt(A,'dome',t),Dp=valAt(A,'dome',A.t[j]),W=valAt(A,'wg',t),Wp=valAt(A,'wg',A.t[j]);
+  if(D===null||W===null||Dp===null||Wp===null)return null;
+  const rD=refAt(R,t,'dome'),rDp=refAt(R,t-w,'dome'),rW=refAt(R,t,'wg'),rWp=refAt(R,t-w,'wg');
+  const dRise=(D-Dp)-(rD-rDp),wRise=(W-Wp)-(rW-rWp),dLev=D-rD,wLev=W-rW;
+  const tolD=Math.max(3,0.2*Math.abs(rD-rDp)),tolW=Math.max(3,0.2*Math.abs(rW-rWp));
+  const dd=Math.abs(dRise)>=tolD?dRise:(Math.abs(dLev)>=15?dLev:0);
+  const ww=Math.abs(wRise)>=tolW?wRise:(Math.abs(wLev)>=15?wLev:0);
+  const dS=dd<0?'low':dd>0?'high':'ok',wS=ww<0?'low':ww>0?'high':'ok';
+  let gas=0,lam=0,msg='',why='';
+  const M={'low/high':[0,-0.03,'Too much air, heat is passing to the stack','Dome is behind the pattern while waste gas runs ahead. Cut air first and leave gas alone.'],
+  'low/low':[3,0,'Heat input is short','Both temperatures are behind the pattern. Open the gas valve a step; air follows the ratio.'],
+  'high/high':[-3,0,'Over-firing','Both temperatures are ahead of the pattern. Close the gas valve a step.'],
+  'high/low':[0,0,'Running efficiently','Dome is ahead and waste gas is behind. Hold, and watch the dome limit.'],
+  'ok/high':[0,-0.02,'Waste gas rising early','Dome is on pattern but waste gas is ahead. Trim air slightly.'],
+  'ok/low':[0,0,'On pattern','Waste gas is behind the pattern while dome is on track. Hold.'],
+  'low/ok':[2,0,'Dome slow','Dome is behind the pattern, waste gas is on track. Open gas slightly.'],
+  'high/ok':[-2,0,'Dome fast','Dome is ahead of the pattern. Close gas slightly.'],
+  'ok/ok':[0,0,'On pattern','Dome and waste gas follow the reference. Hold valve and air.']}[dS+'/'+wS];
+  [gas,lam,msg,why]=M;
+  if(D>val('dome_max')-10&&gas>0){gas=0;why+=' Dome is within 10 °C of its limit, so no increase.'}
+  if(W>=val('wg_max')){gas=Math.min(gas,-3);why+=' Waste gas is at its limit, so gas is cut.'}
+  const lamNew=clamp(R.lam0+lam,val('lmin'),val('lmax'));
+  if(R.lam0+lam<val('lmin')){why+=' Air ratio is held at the minimum λ for flame safety.'}
+  const sc=R.at(t),gvNow=valAt(A,'gv',t);
+  const base=gvNow!==null?gvNow:sc.x*100;
+  const xNew=clamp(base+gas,0,100);
+  const qNew=R.gQ(xNew/100),aNew=qNew*R.stoich*lamNew;
+  return{t,D,W,rD,rW,dS,wS,msg,why,gas,lam,lamNew,base,xNew,qNew,aNew,axNew:R.aX(aNew),schedX:sc.x*100};
+}
+/* ===== Fields ===== */
+function buildFields(){
+  const box=$('#fields');box.innerHTML='';
+  for(const g in G){
+    const d=document.createElement('div');d.className='grp';d.innerHTML='<h3>'+G[g]+'</h3>';
+    PARAMS.filter(p=>p.g===g).forEach(p=>{
+      const f=document.createElement('div');f.className='f';f.id='row_'+p.k;
+      const inp=p.sel?'<select id="f_'+p.k+'">'+p.sel.map(o=>'<option value="'+o[0]+'">'+o[1]+'</option>').join('')+'</select>':'<input id="f_'+p.k+'" inputmode="decimal" placeholder="'+(p.def!==undefined?p.def:'')+'">';
+      f.innerHTML='<label for="f_'+p.k+'">'+p.l+(p.crit?' <span class="req">*</span>':'')+'</label>'+inp+'<span class="u">'+p.u+'</span><span class="src" id="s_'+p.k+'"></span>';
+      d.appendChild(f);
+    });
+    box.appendChild(d);
+  }
+  PARAMS.forEach(p=>{const el=$('#f_'+p.k);el.addEventListener(p.sel?'change':'input',()=>{setP(p.k,el.value,'Manual');syncSrc();renderOut()})});
+  syncFields();
+}
+function syncFields(){PARAMS.forEach(p=>{const el=$('#f_'+p.k);if(!el)return;if(document.activeElement!==el)el.value=P[p.k].v===null?(p.sel?p.def:''):P[p.k].v});syncSrc()}
+function syncSrc(){
+  PARAMS.forEach(p=>{const s=$('#s_'+p.k),r=$('#row_'+p.k);if(!s)return;
+    const h=has(p.k);r.classList.toggle('miss',!!p.crit&&!h);
+    s.textContent=h?'Source: '+P[p.k].src:(p.crit?'Required, missing':p.def!==undefined?'Assumed default: '+(p.sel?p.sel.find(o=>o[0]===p.def)[1]:p.def):'Optional, not set')});
+  const srcs=new Set(PARAMS.filter(p=>has(p.k)).map(p=>P[p.k].src));
+  $('#pSrc').textContent='Inputs: '+(srcs.size?[...srcs].join(' + ').toLowerCase():'none yet');
+}
+
+/* ===== Charts ===== */
+function chart(series,o){
+  const W=o.w||560,H=o.h||250,l=54,r=12,t=10,b=28,pw=W-l-r,ph=H-t-b;
+  let ys=[];series.forEach(s=>s.pts.forEach(p=>ys.push(p[1])));
+  let y0=o.ymin!==undefined?o.ymin:Math.min(...ys),y1=o.ymax!==undefined?o.ymax:Math.max(...ys);
+  if(y1-y0<1){y1=y0+1}const pad=(y1-y0)*0.08;if(o.ymin===undefined)y0-=pad;if(o.ymax===undefined)y1+=pad;
+  const X=x=>l+x/o.xmax*pw,Y=y=>t+ph-(y-y0)/(y1-y0)*ph;
+  let s='<svg viewBox="0 0 '+W+' '+H+'" width="100%" role="img" aria-label="'+o.title+'">';
+  for(let i=0;i<=4;i++){const y=y0+(y1-y0)*i/4;s+='<line class="grid" x1="'+l+'" x2="'+(W-r)+'" y1="'+Y(y)+'" y2="'+Y(y)+'"/><text x="'+(l-6)+'" y="'+(Y(y)+4)+'" text-anchor="end">'+fmt(y,y1-y0<20?1:0)+'</text>'}
+  const xt=o.xmax>60?10:5;for(let x=0;x<=o.xmax+0.01;x+=xt){s+='<text x="'+X(x)+'" y="'+(H-8)+'" text-anchor="middle">'+x+'</text>'}
+  series.forEach(se=>{let d='';se.pts.forEach((p,i)=>{if(se.step&&i>0)d+='L'+X(p[0]).toFixed(1)+','+Y(se.pts[i-1][1]).toFixed(1);d+=(i?'L':'M')+X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)});
+    s+='<path d="'+d+'" fill="none" stroke="'+se.c+'" stroke-width="'+(se.w||2)+'"'+(se.dash?' stroke-dasharray="6 4"':'')+' stroke-linejoin="round"/>';
+    if(se.end&&se.pts.length){const p=se.pts[se.pts.length-1];s+='<circle cx="'+X(p[0])+'" cy="'+Y(p[1])+'" r="4" fill="'+se.c+'"/>'}});
+  if(o.mark!==undefined&&o.mark>=0)s+='<line x1="'+X(o.mark)+'" x2="'+X(o.mark)+'" y1="'+t+'" y2="'+(t+ph)+'" stroke="var(--mute)" stroke-dasharray="2 3"/>';
+  s+='</svg>';
+  const lg='<div class="lg">'+series.map(q=>'<span><i style="border-color:'+q.c+(q.dash?';border-top-style:dashed':'')+'"></i>'+q.n+'</span>').join('')+'</div>';
+  return '<div><div class="note" style="margin:0 0 2px"><b>'+o.title+'</b> ('+o.unit+')</div>'+s+lg+'</div>';
+}
+const pts=(f,R,st)=>{const a=[];for(let t=0;t<=R.tGas+0.01;t+=st||1)a.push([t,f(t)]);return a};
+const actPts=(key)=>ACT.t.map((t,i)=>[t,ACT[key][i]]).filter(p=>p[1]!==null&&p[1]!==undefined&&!isNaN(p[1]));
+
+/* ===== Output ===== */
+let FORCE=false,SNAP={e:30,d:1300,w:230,dp:1285,wp:200,gv:'',gft:'',aft:''};
+function renderMissing(res){
+  const el=$('#missing');
+  const asm=PARAMS.filter(p=>!p.crit&&!p.opt&&!has(p.k)),opt=PARAMS.filter(p=>p.opt&&!has(p.k));
+  let h='';
+  if(!res.ok&&res.miss&&res.miss.length){
+    h+='<div class="alert bad"><h2>'+res.miss.length+' required input'+(res.miss.length>1?'s':'')+' missing. The calculation is waiting.</h2><div class="note" style="color:inherit">Enter each below, upload a parameter file, or connect SCADA. Nothing is guessed for these.</div><ul>';
+    res.miss.forEach(p=>{h+='<li><span class="n"><b>'+p.l+'</b> ('+(p.u||'number')+')</span><input class="in mi" data-k="'+p.k+'" inputmode="decimal" placeholder="value">'+(p.sug!==undefined?'<button class="btn su" data-k="'+p.k+'" type="button">Use '+p.sug+'</button>':'')+'</li>'});
+    h+='</ul></div>';
+  }else if(res.err){h+='<div class="alert bad"><h2>Cannot size the gas phase</h2>'+res.err+'</div>'}
+  if(asm.length||opt.length){
+    h+='<details class="card"><summary style="cursor:pointer"><b>Assumed defaults ('+asm.length+') and optional inputs ('+opt.length+')</b></summary>';
+    if(asm.length)h+='<p class="note">Using typical values. Replace any you know for better accuracy:</p><div class="note" style="color:var(--ink)">'+asm.map(p=>p.l+' = '+(p.sel?p.sel.find(o=>o[0]===p.def)[1]:p.def)+' '+p.u).join(' · ')+'</div>';
+    if(opt.length)h+='<p class="note">Optional, not set: '+opt.map(p=>p.l).join(', ')+'. Air valve opening needs air valve data; efficiency, CV and gas time are calculated if blank.</p>';
+    h+='</details>';
+  }
+  el.innerHTML=h;
+  el.querySelectorAll('.mi').forEach(i=>i.addEventListener('change',()=>{setP(i.dataset.k,i.value,'Manual');syncFields();renderOut()}));
+  el.querySelectorAll('.su').forEach(b=>b.addEventListener('click',()=>{setP(b.dataset.k,par(b.dataset.k).sug,'Default');syncFields();renderOut()}));
+}
+function renderOut(){
+  const R=engine();renderMissing(R);
+  const out=$('#results');
+  if(!R.ok){out.innerHTML='';setMode(null);return}
+  const A=ACT,FT=validateFT(R,A,FORCE),adv=advise(R,A);
+  setMode(FT);
+  const tNow=A.t.length?A.t[A.t.length-1]:-1;
+  let h='';
+  h+='<div class="kpis">'
+   +'<div class="kpi hot"><div class="l">Gas, full-flame phase</div><div class="v">'+fmt(R.q1)+'</div><div class="s">Nm³/h · '+fmt(R.t1,0)+' min</div></div>'
+   +'<div class="kpi hot"><div class="l">Gas, dome-hold phase</div><div class="v">'+fmt(R.q2)+'</div><div class="s">Nm³/h · '+fmt(R.t2,0)+' min</div></div>'
+   +'<div class="kpi"><div class="l">Gas per cycle</div><div class="v">'+fmt(R.V)+'</div><div class="s">Nm³ · avg '+fmt(R.qAvg)+' Nm³/h</div></div>'
+   +'<div class="kpi"><div class="l">Gas valve opening</div><div class="v">'+fmt(R.x1*100,1)+' / '+fmt(R.x2*100,1)+'</div><div class="s">% full-flame / hold</div></div>'
+   +'<div class="kpi"><div class="l">Combustion air</div><div class="v">'+fmt(R.a1)+'</div><div class="s">Nm³/h at full flame · λ '+fmt(R.lam0,2)+'</div></div>'
+   +'<div class="kpi"><div class="l">Estimated efficiency</div><div class="v">'+fmt(R.eta*100,1)+'%</div><div class="s">CV '+fmt(R.cv,2)+' MJ/Nm³ · heat '+fmt(R.qHeat/1000,1)+' GJ</div></div>'
+   +'</div>';
+  R.warn.forEach(w=>h+='<div class="alert warn">'+w+'</div>');
+  h+='<div class="card"><h2>Cycle plan</h2><p class="note" style="margin-top:0">'+R.n+' stoves × '+R.tBlast+' min on blast = '+R.tCycle+' min cycle. Gas phase '+fmt(R.tGas,0)+' min after '+fmt(val('t_rest'),0)+' min of changeover and settling. Air ratio λ is gas-to-air stoichiometry ('+fmt(R.stoich,3)+' Nm³ air per Nm³ gas) plus excess air.</p></div>';
+  const fault=FT.fault;
+  h+='<div class="card"><h2>'+(fault?'Valve-position commands (flow transmitter fault mode)':'Flow setpoints with valve cross-check')+'</h2>';
+  h+='<div class="alert '+(fault?'warn':'good')+'" style="margin-bottom:10px">'+(fault?'Gas or air flow reading is unreliable. Drive the gas valve to the openings below and set air from the same ratio. The dome and waste-gas pattern then trims both (see live check).':'Flow transmitters look healthy. Use the setpoints for the flow loops; the valve openings below are a cross-check.')+'</div>';
+  h+='<div class="tw"><table><tr><th>Min</th><th>Phase</th><th>Gas Nm³/h</th><th>Gas valve %</th><th>Air Nm³/h</th><th>Air valve %</th><th>Dome °C</th><th>Waste gas °C</th></tr>';
+  R.sched.forEach(r=>{h+='<tr class="'+(r.p1?'p1':'p2')+'"><td>'+fmt(r.t,0)+'</td><td>'+(r.p1?'Full flame':'Dome hold')+'</td><td>'+fmt(r.q)+'</td><td>'+fmt(r.x*100,1)+'</td><td>'+fmt(r.a)+'</td><td>'+(r.ax===null?'—':fmt(r.ax*100,1))+'</td><td>'+fmt(r.dome)+'</td><td>'+fmt(r.wg)+'</td></tr>'});
+  h+='</table></div>'+(R.hasAv?'':'<p class="note">Air valve % needs the air valve max flow. Until then, set air as a flow or as the ratio to gas.</p>')+'</div>';
+  const refN=REF?'Reference (uploaded cycle)':'Reference (template pattern)';
+  const cs=(key,c,ymin)=>[{n:refN,c:c,dash:1,pts:pts(t=>refAt(R,t,key),R)},{n:'Actual',c:c,w:2.6,end:1,pts:actPts(key)}];
+  h+='<div class="card"><h2>Reference pattern and actual trend</h2><div class="two" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px">'
+   +chart(cs('dome','var(--heat)'),{xmax:R.tGas,title:'Dome temperature',unit:'°C',mark:tNow})
+   +chart(cs('wg','var(--cool)'),{xmax:R.tGas,title:'Waste gas temperature',unit:'°C',mark:tNow})
+   +'</div><p class="note">'+(REF?'The reference is your uploaded cycle, stretched to this gas time.':'The template pattern is a smooth model from your limits and phase split. Upload a good past cycle on the File tab to replace it with your real pattern.')+'</p></div>';
+  const stepG=[],stepA=[];R.sched.forEach(r=>{stepG.push([r.t,r.q]);stepA.push([r.t,r.a])});
+  h+='<div class="card"><h2>Gas and air plan</h2>'+chart([{n:'Gas Nm³/h',c:'var(--heat)',step:1,pts:stepG},{n:'Air Nm³/h',c:'var(--cool)',step:1,dash:1,pts:stepA}],{xmax:R.tGas,title:'Planned flows',unit:'Nm³/h',ymin:0})+'</div>';
+  /* live check */
+  h+='<div class="card"><h2>Live check and trim</h2>';
+  h+='<div class="row"><label><input type="checkbox" id="force" '+(FORCE?'checked':'')+'> Treat gas/air flow transmitters as faulty</label></div>';
+  h+='<div class="two" style="margin-bottom:8px">'
+   +'<div class="kpi"><div class="l">Gas FT</div><div class="v" style="font-size:16px">'+FT.gas.s+'</div><div class="s">'+FT.gas.why+'</div></div>'
+   +'<div class="kpi"><div class="l">Air FT</div><div class="v" style="font-size:16px">'+FT.air.s+'</div><div class="s">'+FT.air.why+'</div></div></div>';
+  h+='<div class="note"><b>Enter a snapshot</b> (or use the File or SCADA tabs). Minutes are into the gas phase; "10 min ago" values give the rise rate.</div><div class="two" id="snap">';
+  [['e','Minutes now'],['d','Dome °C now'],['w','Waste gas °C now'],['dp','Dome °C 10 min ago'],['wp','Waste gas °C 10 min ago'],['gv','Gas valve % now'],['gft','Gas FT Nm³/h'],['aft','Air FT Nm³/h']].forEach(x=>{h+='<label class="note">'+x[1]+'<input class="in" data-s="'+x[0]+'" value="'+SNAP[x[0]]+'" inputmode="decimal"></label>'});
+  h+='</div><div class="row"><button class="btn pri" id="snapB" type="button">Check against pattern</button></div>';
+  if(adv){
+    h+='<div class="verdict"><b>'+adv.msg+' · at '+fmt(adv.t,0)+' min</b>'+adv.why+'</div>';
+    h+='<div class="tw"><table><tr><th></th><th>Actual</th><th>Reference</th><th>Status</th></tr>'
+     +'<tr><td>Dome °C</td><td>'+fmt(adv.D)+'</td><td>'+fmt(adv.rD)+'</td><td>'+adv.dS+'</td></tr>'
+     +'<tr><td>Waste gas °C</td><td>'+fmt(adv.W)+'</td><td>'+fmt(adv.rW)+'</td><td>'+adv.wS+'</td></tr></table></div>';
+    h+='<div class="kpis" style="margin-top:10px">'
+     +'<div class="kpi hot"><div class="l">Gas valve command</div><div class="v">'+fmt(adv.xNew,1)+'%</div><div class="s">was '+fmt(adv.base,1)+'% ('+(adv.gas>0?'+':'')+adv.gas+' pts) · plan '+fmt(adv.schedX,1)+'%</div></div>'
+     +'<div class="kpi"><div class="l">Gas flow estimate</div><div class="v">'+fmt(adv.qNew)+'</div><div class="s">Nm³/h from valve model</div></div>'
+     +'<div class="kpi"><div class="l">Air flow to set</div><div class="v">'+fmt(adv.aNew)+'</div><div class="s">Nm³/h · λ '+fmt(adv.lamNew,2)+(adv.axNew!==null?' · valve '+fmt(adv.axNew*100,1)+'%':'')+'</div></div></div>';
+    h+='<p class="note">Apply one step, wait about 10 minutes, then check again. This rule set is a starting heuristic. Confirm it against a waste gas O₂ or CO reading during commissioning.</p>';
+  }else h+='<p class="note">Need at least two points over 2 minutes or more to judge the rise pattern.</p>';
+  h+='</div>';
+  out.innerHTML=h;
+  if(typeof learnUI==='function')learnUI(R,out);
+  $('#force').addEventListener('change',e=>{FORCE=e.target.checked;renderOut()});
+  $('#snapB').addEventListener('click',()=>{
+    out.querySelectorAll('[data-s]').forEach(i=>SNAP[i.dataset.s]=i.value);
+    const e=num(SNAP.e),n=k=>num(SNAP[k]);
+    ACT={t:[e-10,e],dome:[n('dp'),n('d')],wg:[n('wp'),n('w')],gv:[null,n('gv')],gft:[null,n('gft')],aft:[null,n('aft')]};
+    renderOut()});
+}
+function setMode(FT){
+  const p=$('#pMode');
+  if(!FT){p.textContent='Mode: waiting for inputs';p.className='pill';return}
+  p.textContent=FT.fault?'Mode: valve-position (FT fault)':'Mode: flow control (FT healthy)';p.className='pill '+(FT.fault?'warn':'good');
+}
+/* ===== Learning from real cycles and guarded write-back ===== */
+let LOG=[],LEARN={k:1,kv:1,n:0},WR={url:'',gas:'',air:'',on:false,audit:[],last:0};
+try{LOG=JSON.parse(localStorage.getItem('stove.log')||'[]');LEARN=Object.assign(LEARN,JSON.parse(localStorage.getItem('stove.learn')||'{}'));const r=localStorage.getItem('stove.ref');if(r)REF=JSON.parse(r)}catch(e){}
+function persist(){try{localStorage.setItem('stove.log',JSON.stringify(LOG.slice(-60)));localStorage.setItem('stove.learn',JSON.stringify(LEARN));if(REF)localStorage.setItem('stove.ref',JSON.stringify(REF))}catch(e){}}
+function fillFromTrend(R){
+  const o={};const A=ACT;if(!A.t.length)return o;
+  const di=A.dome.filter(x=>x!==null&&!isNaN(x));if(di.length)o.dome=Math.max(...di);
+  const wi=lastIdx(A.wg);if(wi>=0)o.wg=A.wg[wi];
+  const fs=validateFT(R,A,false);
+  if(fs.gas.s==='Good'){let v=0;for(let i=1;i<A.t.length;i++){if(A.gft[i]!==null&&A.gft[i-1]!==null)v+=(A.gft[i]+A.gft[i-1])/2*(A.t[i]-A.t[i-1])/60}o.gas=Math.round(v)}
+  return o}
+function recordCycle(R,inp){
+  const predV=R.V*(inp.hbt-val('cbt'))/(val('hbt')-val('cbt'));
+  const err=(inp.gas-predV)/predV;
+  const rec={d:new Date().toISOString().slice(0,16).replace('T',' '),hbtT:val('hbt'),hbt:inp.hbt,pg:Math.round(predV),ag:inp.gas,dome:inp.dome,wg:inp.wg,pd:val('dome_max'),pw:val('wg_max'),err:err};
+  LOG.push(rec);
+  const ratio=clamp(inp.gas/predV,0.7,1.4),a=LEARN.n<3?0.5:0.3;
+  LEARN.k=clamp(LEARN.k*(1-a)+LEARN.k*ratio*a,0.8,1.25);LEARN.n++;
+  if(ACT.t.length>10&&Math.abs(inp.hbt-val('hbt'))<=10){
+    const N=40,nt=[],dm=[],wg=[];for(let i=0;i<=N;i++){const f=i/N;nt.push(f*100);dm.push(valAt(ACT,'dome',f*ACT.t[ACT.t.length-1]));wg.push(valAt(ACT,'wg',f*ACT.t[ACT.t.length-1]))}
+    if(REF&&REF.t.length===N+1&&REF._n){for(let i=0;i<=N;i++){if(dm[i]!==null&&REF.dome[i]!==null)dm[i]=0.7*REF.dome[i]+0.3*dm[i];if(wg[i]!==null&&REF.wg[i]!==null)wg[i]=0.7*REF.wg[i]+0.3*wg[i]}}
+    REF={t:nt,dome:dm,wg:wg,gv:[],gft:[],aft:[],_n:1}}
+  persist();
+}
+function learnUI(R,out){
+  const f=fillFromTrend(R);
+  let h='<div class="card"><h2>Prediction vs real, and day-to-day learning</h2>';
+  h+='<p class="note" style="margin-top:0">After each gas phase, record what actually happened. The module compares it with its prediction, corrects its gas demand estimate, and refines the reference pattern from good cycles. Learned gas correction now: <b>'+(LEARN.k>=1?'+':'')+fmt((LEARN.k-1)*100,1)+'%</b> from '+LEARN.n+' cycle'+(LEARN.n===1?'':'s')+'.</p>';
+  h+='<div class="two" id="rec">';
+  [['hbt','Achieved HBT °C',val('hbt')],['gas','Gas used Nm³ (totalizer)',f.gas!==undefined?f.gas:''],['dome','Peak dome °C',f.dome!==undefined?Math.round(f.dome):''],['wg','End waste gas °C',f.wg!==undefined?Math.round(f.wg):'']].forEach(x=>{h+='<label class="note">'+x[1]+'<input class="in" data-r="'+x[0]+'" value="'+x[2]+'" inputmode="decimal"></label>'});
+  h+='</div><div class="row"><button class="btn pri" id="recB" type="button">Record cycle</button><button class="btn" id="learnClr" type="button">Reset learning</button></div><div class="note" id="recM"></div>';
+  if(LOG.length){
+    h+='<div class="tw"><table><tr><th>Cycle</th><th>HBT tgt/act</th><th>Gas pred</th><th>Gas actual</th><th>Error</th><th>Dome</th><th>WG end</th></tr>';
+    LOG.slice(-8).reverse().forEach(r=>{h+='<tr><td>'+r.d+'</td><td>'+fmt(r.hbtT)+' / '+fmt(r.hbt)+'</td><td>'+fmt(r.pg)+'</td><td>'+fmt(r.ag)+'</td><td>'+(r.err>=0?'+':'')+fmt(r.err*100,1)+'%</td><td>'+fmt(r.dome)+'</td><td>'+fmt(r.wg)+'</td></tr>'});
+    h+='</table></div>';
+    const l=LOG.slice(-5),m=l.reduce((s,r)=>s+r.err,0)/l.length;
+    let tip=Math.abs(m)<0.03?'Gas use is within 3% of prediction. No change needed.':m>0?'Gas use ran '+fmt(m*100,1)+'% above prediction over the last '+l.length+' cycles. Check excess air, burner condition and stove leakage; the model has already raised its gas demand.':'Gas use ran '+fmt(-m*100,1)+'% below prediction over the last '+l.length+' cycles. The model has lowered its gas demand. Check that HBT is still being met.';
+    const hb=l.filter(r=>r.hbt<r.hbtT-10).length;if(hb>=2)tip+=' HBT fell short in '+hb+' of the last '+l.length+' cycles: consider a longer gas time or higher dome limit if the refractory allows.';
+    h+='<div class="verdict"><b>Suggestion for the operator</b>'+tip+'</div>';
+  }
+  h+='</div>';
+  h+='<div class="card"><h2>Control link (advisory first)</h2><p class="note" style="margin-top:0">Off by default. Commands are sent only to a gateway you configure, one step at a time, after an operator approves each one. Keep flame, pressure and CO interlocks in the safety system. Run advisory-only until the suggestions match your best operators.</p>';
+  h+='<div class="tagrow"><span>Write URL</span><input class="in" id="wUrl" value="'+WR.url+'" placeholder="http://gateway/write"></div><div class="tagrow"><span>Gas valve tag</span><input class="in" id="wGas" value="'+WR.gas+'"></div><div class="tagrow"><span>Air setpoint tag</span><input class="in" id="wAir" value="'+WR.air+'"></div>';
+  h+='<div class="row"><label><input type="checkbox" id="wOn" '+(WR.on?'checked':'')+'> Enable write-back (3 valve points max per step, once per 5 min)</label></div>';
+  const adv=advise(R,ACT);
+  if(adv&&WR.on){h+='<div class="verdict"><b>Proposed: gas valve '+fmt(adv.xNew,1)+'%, air '+fmt(adv.aNew)+' Nm³/h</b>Approve to send this one step.<div class="row"><button class="btn pri" id="wSend" type="button">Approve and send</button></div></div>'}
+  h+='<div class="note" id="wMsg"></div>';
+  if(WR.audit.length)h+='<pre class="tpl">'+WR.audit.slice(-6).join('\n')+'</pre>';
+  h+='</div>';
+  out.insertAdjacentHTML('beforeend',h);
+  $('#recB').addEventListener('click',()=>{const g=k=>num(out.querySelector('[data-r='+k+']').value);const inp={hbt:g('hbt'),gas:g('gas'),dome:g('dome'),wg:g('wg')};
+    if(inp.hbt===null||inp.gas===null||inp.gas<=0){$('#recM').innerHTML='<span class="er">Enter the achieved HBT and the gas used.</span>';return}
+    recordCycle(R,inp);renderOut()});
+  $('#learnClr').addEventListener('click',()=>{LOG=[];LEARN={k:1,kv:1,n:0};try{localStorage.removeItem('stove.ref')}catch(e){}persist();renderOut()});
+  ['wUrl:url','wGas:gas','wAir:air'].forEach(s=>{const[a,b]=s.split(':');$('#'+a).addEventListener('change',e=>{WR[b]=e.target.value.trim()})});
+  $('#wOn').addEventListener('change',e=>{WR.on=e.target.checked;renderOut()});
+  const sb=$('#wSend');if(sb)sb.addEventListener('click',async()=>{
+    const m=$('#wMsg');
+    if(!WR.url||!WR.gas){m.innerHTML='<span class="er">Enter the write URL and the gas valve tag.</span>';return}
+    if(Date.now()-WR.last<300000){m.innerHTML='<span class="er">Wait 5 minutes between steps.</span>';return}
+    const body={};body[WR.gas]=+adv.xNew.toFixed(1);if(WR.air)body[WR.air]=Math.round(adv.aNew);
+    try{const r=await fetch(WR.url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});if(!r.ok)throw new Error('HTTP '+r.status);
+      WR.last=Date.now();WR.audit.push(new Date().toLocaleTimeString()+' sent '+JSON.stringify(body));m.innerHTML='<span class="ok">Sent.</span>'}
+    catch(e){WR.audit.push(new Date().toLocaleTimeString()+' FAILED '+e.message);m.innerHTML='<span class="er">Not sent ('+e.message+').</span>'}});
+}
+/* ===== Files ===== */
+function parseCSV(text){
+  const rows=[];let row=[],cur='',q=false;const sep=text.indexOf('\t')>-1&&text.indexOf(',')===-1?'\t':(text.split(';').length>text.split(',').length?';':',');
+  for(let i=0;i<text.length;i++){const c=text[i];
+    if(q){if(c==='"'){if(text[i+1]==='"'){cur+='"';i++}else q=false}else cur+=c}
+    else if(c==='"')q=true;else if(c===sep){row.push(cur);cur=''}
+    else if(c==='\n'||c==='\r'){if(c==='\r'&&text[i+1]==='\n')i++;row.push(cur);rows.push(row);row=[];cur=''}
+    else cur+=c}
+  if(cur!==''||row.length){row.push(cur);rows.push(row)}
+  return rows.filter(r=>r.some(c=>String(c).trim()!==''));
+}
+function readTable(file){return new Promise((res,rej)=>{
+  const ext=file.name.split('.').pop().toLowerCase(),fr=new FileReader();
+  fr.onerror=()=>rej(new Error('Could not read the file.'));
+  if(ext==='xlsx'||ext==='xls'){
+    if(typeof XLSX==='undefined'){rej(new Error('Excel reader did not load. Save the sheet as CSV and upload that.'));return}
+    fr.onload=()=>{try{const wb=XLSX.read(fr.result,{type:'array'});res(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:''}))}catch(e){rej(new Error('Could not open the Excel file.'))}};fr.readAsArrayBuffer(file);
+  }else{fr.onload=()=>res(parseCSV(String(fr.result)));fr.readAsText(file)}
+})}
+const norm=s=>String(s).toLowerCase().replace(/[^a-z0-9]/g,'');
+function loadParams(rows){
+  let ok=0,bad=[];
+  rows.forEach(r=>{if(r.length<2)return;const name=norm(r[0]);if(!name)return;const v=num(r[1]);
+    const p=PARAMS.find(p=>norm(p.k)===name||norm(p.l)===name||(p.al||[]).some(a=>norm(a)===name));
+    if(p&&p.sel){const o=p.sel.find(o=>norm(o[0])===norm(r[1])||norm(o[1])===norm(r[1]));if(o){P[p.k].v=o[0];P[p.k].src='File';ok++}else bad.push(r[0])}
+    else if(p&&v!==null){P[p.k].v=v;P[p.k].src='File';ok++}
+    else if(v!==null)bad.push(r[0])});
+  return{ok,bad};
+}
+function loadTrend(rows,role){
+  if(rows.length<3)throw new Error('Need a header row and at least two data rows.');
+  const hi=rows.findIndex(r=>r.some(c=>c!==''&&num(c)===null));
+  const head=(hi>=0?rows[hi]:rows[0]).map(x=>String(x).toLowerCase());
+  const data=rows.slice(hi>=0?hi+1:0);
+  const ci=re=>head.findIndex(h=>re.test(h));
+  const c={t:ci(/time|min|^t$|sec/),dome:ci(/dome/),wg:ci(/waste|wg|flue|stack/),gv:ci(/valve|open|pos/),gft:ci(/gas.*(flow|ft)|bfg/),aft:ci(/air.*(flow|ft)/)};
+  if(c.dome<0||c.wg<0)throw new Error('Could not find dome and waste gas columns. Name the headers "Dome" and "Waste gas".');
+  const T={t:[],dome:[],wg:[],gv:[],gft:[],aft:[]};let t0=null;
+  data.forEach((r,i)=>{let t;
+    if(c.t>=0){const raw=r[c.t];t=num(raw);if(t===null||/:|-.*-|\//.test(String(raw))){const d=Date.parse(raw);if(isNaN(d))return;if(t0===null)t0=d;t=(d-t0)/60000}else if(/sec/.test(head[c.t]))t=t/60}
+    else t=i;
+    T.t.push(t);['dome','wg','gv','gft','aft'].forEach(k=>T[k].push(c[k]>=0?num(r[c[k]]):null))});
+  const base=T.t[0];if(role==='act'){/* keep minutes into the gas phase as given */}
+  if(role==='ref'){const m=Math.min(...T.t);T.t=T.t.map(x=>x-m)}else if(base>0&&base<5){}
+  return{T,miss:['gv','gft','aft'].filter(k=>c[k]<0)};
+}
+const TPL='parameter,value\nhbt,1150\nt_blast,45\nnstoves,3\nblast_flow,5000\ncbt,200\nco,23\nh2,3\nch4,0.3\ngas_p,10\ngv_qmax,180000\ndome_max,1350\nwg_max,380';
+
+/* ===== SCADA ===== */
+const TAGS=[['elapsed','Min into gas phase'],['dome','Dome temp'],['wg','Waste gas temp'],['gv','Gas valve %'],['gft','Gas FT'],['aft','Air FT'],['gas_p','Gas header kPa'],['blast_flow','Blast flow'],['cbt','Cold blast °C'],['co','Gas CO %'],['h2','Gas H2 %'],['ch4','Gas CH4 %'],['cv_o','Gas CV MJ/Nm³']];
+let TM={},timer=null,simT=0,simStart=0;
+function buildTags(){const b=$('#tagmap');b.innerHTML=TAGS.map(t=>'<div class="tagrow"><label for="tg_'+t[0]+'">'+t[1]+'</label><input class="in" id="tg_'+t[0]+'" placeholder="tag name"></div>').join('')}
+function pick(j,tag){if(j===null||j===undefined)return null;
+  let v=null;if(Array.isArray(j)){const e=j.find(x=>x&&(x.name===tag||x.tag===tag||x.id===tag));v=e?(e.value!==undefined?e.value:e.v):null}
+  else{if(j[tag]!==undefined)v=j[tag];else if(j.tags&&j.tags[tag]!==undefined)v=j.tags[tag];else{v=tag.split('.').reduce((o,k)=>o&&o[k]!==undefined?o[k]:null,j)}}
+  if(v&&typeof v==='object'&&v.value!==undefined)v=v.value;return num(v)}
+function ingest(get,tNow){
+  const R=engine();
+  TAGS.forEach(t=>{if(['dome','wg','gv','gft','aft','elapsed'].includes(t[0]))return;const v=get(t[0]);if(v!==null){setP(t[0],v,'SCADA')}});
+  const e=get('elapsed');const t=e!==null?e:tNow;
+  const vals={dome:get('dome'),wg:get('wg'),gv:get('gv'),gft:get('gft'),aft:get('aft')};
+  if(ACT.t.length&&(ACT._live!==true||t<ACT.t[ACT.t.length-1])){ACT={t:[],dome:[],wg:[],gv:[],gft:[],aft:[]}}
+  ACT._live=true;ACT.t.push(t);for(const k in vals)ACT[k].push(vals[k]);
+  syncFields();renderOut();
+}
+function simGet(R,dev,ft){
+  const t=simT;const tg=R?R.tGas:80;
+  const rd=R?R.dome(t):1300,rw=R?R.wg(t):200,fr=Math.min(1,t/tg);
+  let d=rd,w=rw;if(dev==='air'){d-=40*Math.min(1,t/20);w+=45*Math.min(1,t/20)}if(dev==='short'){d-=35*Math.min(1,t/20);w-=30*Math.min(1,t/20)}
+  const rnd=a=>(Math.random()-0.5)*a;const sc=R?R.at(t):{q:80000,x:.8};
+  const gv=sc.x*100+rnd(1);
+  const m={elapsed:t,dome:d+rnd(3),wg:w+rnd(2),gv:gv,gft:ft==='flat'?0:sc.q*(1+rnd(0.03)),aft:ft==='flat'?0:sc.q*(R?R.airPer:0.66)*(1+rnd(0.03)),gas_p:10,blast_flow:5000,cbt:200,co:23,h2:3,ch4:0.3};
+  return m;
+}
+function stopScada(msg){if(timer){clearInterval(timer);timer=null}$('#sMsg').textContent=msg||'Stopped.'}
+async function goScada(){
+  stopScada();TAGS.forEach(t=>{TM[t[0]]=$('#tg_'+t[0]).value.trim()});
+  ACT={t:[],dome:[],wg:[],gv:[],gft:[],aft:[]};
+  if($('#sMode').value==='sim'){
+    simT=0;const spd=parseFloat($('#sSpd').value);
+    $('#sMsg').textContent='Simulated SCADA running. Tag map is ignored in this mode.';
+    timer=setInterval(()=>{const R=engine();if(!R.ok){stopScada('Simulation needs the required inputs first.');return}
+      simT+=spd*(spd<1?1:1);if(simT>R.tGas){stopScada('Simulated gas phase complete.');return}
+      const m=simGet(R,$('#sDev').value,$('#sFt').value);ingest(k=>m[k]===undefined?null:m[k],simT);
+      $('#sMsg').textContent='Simulated: '+fmt(simT,1)+' min into gas phase.'},1000);
+    return;
+  }
+  const url=$('#sUrl').value.trim();if(!url){$('#sMsg').textContent='Enter the gateway URL.';return}
+  if(!TAGS.some(t=>TM[t[0]])){$('#sMsg').textContent='Enter at least the dome and waste gas tag names.';return}
+  simStart=Date.now();const every=Math.max(2,parseFloat($('#sPoll').value)||10)*1000;
+  const poll=async()=>{try{
+    const r=await fetch(url,{cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json();
+    const miss=[];const get=k=>{if(!TM[k])return null;const v=pick(j,TM[k]);if(v===null)miss.push(TM[k]);return v};
+    ingest(get,(Date.now()-simStart)/60000);
+    $('#sMsg').innerHTML='<span class="ok">Connected.</span> Last read '+new Date().toLocaleTimeString()+(miss.length?'. <span class="er">Tags not found: '+miss.join(', ')+'</span>':'.')
+  }catch(e){$('#sMsg').innerHTML='<span class="er">Could not read the gateway ('+e.message+').</span> Check the URL, CORS on the gateway, and that this page is allowed to reach your plant network. Hosted pages are usually blocked; run the downloaded file locally.'}};
+  poll();timer=setInterval(poll,every);
+}
+
+/* ===== Wiring ===== */
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('.tab').forEach(x=>x.setAttribute('aria-selected',x===b));
+  ['man','file','scada'].forEach(t=>$('#t-'+t).hidden=t!==b.dataset.t)}));
+$('#clr').addEventListener('click',()=>{PARAMS.forEach(p=>{P[p.k].v=null;P[p.k].src=''});ACT={t:[],dome:[],wg:[],gv:[],gft:[],aft:[]};syncFields();renderOut()});
+$('#ex').addEventListener('click',()=>{loadExample();syncFields();renderOut()});
+$('#tplB').addEventListener('click',()=>{const t=$('#tpl');t.hidden=!t.hidden;t.textContent=TPL+'\n\n(Copy these lines into a .csv or Excel sheet. Keys, labels and common names all match.)'});
+$('#fP').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;const m=$('#fPmsg');
+  try{const rows=await readTable(f);const r=loadParams(rows);syncFields();renderOut();
+    m.innerHTML='<span class="ok">'+r.ok+' value'+(r.ok===1?'':'s')+' loaded.</span>'+(r.bad.length?' Not recognised: '+r.bad.slice(0,8).join(', ')+'.':'')}
+  catch(err){m.innerHTML='<span class="er">'+err.message+'</span>'}});
+$('#fT').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;const m=$('#fTmsg');
+  try{const rows=await readTable(f);const role=$('#trRole').value;const r=loadTrend(rows,role);
+    if(role==='ref'){REF=r.T}else{ACT=r.T}
+    renderOut();m.innerHTML='<span class="ok">'+r.T.t.length+' rows loaded as '+(role==='ref'?'reference':'actual')+'.</span>'+(r.miss.length&&role==='act'?' No column for: '+r.miss.join(', ')+'. Flow transmitter checks need the gas valve and flow columns.':'')}
+  catch(err){m.innerHTML='<span class="er">'+err.message+'</span>'}});
+$('#sMode').addEventListener('change',()=>{const s=$('#sMode').value==='sim';$('#sSim').hidden=!s;$('#sRest').hidden=s});
+$('#sGo').addEventListener('click',goScada);$('#sStop').addEventListener('click',()=>stopScada());
+$('#thm').addEventListener('click',()=>{const r=document.documentElement;const dark=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches;r.dataset.theme=dark?'light':'dark'});
+loadExample();buildFields();buildTags();$('#sRest').hidden=true;
+if(window.STOVE_DEFAULTS){const D=window.STOVE_DEFAULTS;$('#sMode').value='rest';$('#sSim').hidden=true;$('#sRest').hidden=false;$('#sUrl').value=D.read;TAGS.forEach(t=>{$('#tg_'+t[0]).value=t[0]});WR.url=D.write;WR.gas='gas_valve_sp';WR.air='air_flow_sp'}
+renderOut();
+</script>
+</body></html>
