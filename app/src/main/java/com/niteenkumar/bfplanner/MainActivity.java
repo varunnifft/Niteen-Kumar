@@ -14,6 +14,8 @@ import android.provider.MediaStore;
 import android.util.Base64;
 import android.view.Window;
 import android.webkit.JavascriptInterface;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
@@ -25,6 +27,8 @@ import java.io.OutputStream;
 
 public class MainActivity extends Activity {
     private WebView web;
+    private ValueCallback<Uri[]> pick;
+    private static final int PICK_FILE = 41;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -42,9 +46,56 @@ public class MainActivity extends Activity {
         s.setTextZoom(100);
         web.addJavascriptInterface(new Bridge(this), "NKApp");
         web.setWebViewClient(new Client());
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
+                if (pick != null) pick.onReceiveValue(null);
+                pick = cb;
+                Intent i = new Intent(Intent.ACTION_GET_CONTENT);
+                i.addCategory(Intent.CATEGORY_OPENABLE);
+                i.setType("*/*");
+                i.putExtra(Intent.EXTRA_MIME_TYPES, new String[] {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    "application/vnd.ms-excel", "application/vnd.ms-excel.sheet.macroEnabled.12",
+                    "application/vnd.oasis.opendocument.spreadsheet", "application/pdf",
+                    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                    "application/msword", "application/vnd.oasis.opendocument.text",
+                    "text/plain", "text/csv", "text/comma-separated-values", "text/tab-separated-values",
+                    "text/html", "application/octet-stream" });
+                i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, p != null && p.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE);
+                try {
+                    startActivityForResult(Intent.createChooser(i, "Choose a file"), PICK_FILE);
+                } catch (Exception e) {
+                    pick = null;
+                    Toast.makeText(MainActivity.this, "No file app found", Toast.LENGTH_LONG).show();
+                    return false;
+                }
+                return true;
+            }
+        });
         setContentView(web);
         if (state != null) web.restoreState(state);
         else web.loadUrl("file:///android_asset/index.html");
+    }
+
+    @Override
+    protected void onActivityResult(int req, int res, Intent data) {
+        if (req == PICK_FILE) {
+            Uri[] out = null;
+            if (res == RESULT_OK && data != null) {
+                if (data.getClipData() != null) {
+                    int n = data.getClipData().getItemCount();
+                    out = new Uri[n];
+                    for (int k = 0; k < n; k++) out[k] = data.getClipData().getItemAt(k).getUri();
+                } else if (data.getData() != null) {
+                    out = new Uri[] { data.getData() };
+                }
+            }
+            if (pick != null) pick.onReceiveValue(out);
+            pick = null;
+            return;
+        }
+        super.onActivityResult(req, res, data);
     }
 
     @Override
