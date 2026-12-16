@@ -148,6 +148,7 @@ input.scneed{border-color:var(--warn)!important;box-shadow:0 0 0 2px var(--warns
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 10px;padding-inline-start:8.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute);font-weight:600}.stack td:empty{display:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
+<script>window.NK_OCR_BASE='ocr/'</script>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
@@ -183,9 +184,9 @@ input.scneed{border-color:var(--warn)!important;box-shadow:0 0 0 2px var(--warns
  <h2>Inputs and options</h2>
  <p class="lead">Every input can be typed in by hand. Leave a grey field empty to use the estimate shown, and tap ? beside any input to see what it is, where to find it, and a typical value. Your entries stay in this browser.</p>
  <div class="card" style="margin-bottom:16px"><h3 style="margin-top:0">Plant options</h3><p class="note" style="margin-top:0">These change the steps, SOPs, HIRA, HAZOP and checklists across the module.</p><div class="opts" id="opts"></div></div>
-<div class="card scan" style="margin-bottom:16px"><h3 style="margin-top:0">Fill inputs from a file</h3>
- <p class="note" style="margin-top:0">Upload your furnace data sheet, shutdown plan or log as Excel, PDF, Word, CSV or text. The scanner reads it on this device, matches what it finds to the inputs below, and shows you each value with where it came from before anything changes. Whatever is not in the file you type in by hand. The input template is an Excel sheet with every input listed, which reads back perfectly once filled.</p>
- <div class="row2"><button class="pri" id="scPick" type="button">Choose file</button><button id="scTpl" type="button">Download input template</button><input type="file" id="scanFile" multiple accept=".xlsx,.xlsm,.xls,.ods,.csv,.tsv,.pdf,.docx,.doc,.odt,.txt,.html,.htm,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/msword,text/plain,text/csv"><span class="note" id="scanSt" role="status" style="margin:0">Nothing read yet. You can pick more than one file.</span></div>
+<div class="card scan" style="margin-bottom:16px"><h3 style="margin-top:0">Fill inputs from a file or photo</h3>
+ <p class="note" style="margin-top:0">Upload your furnace data sheet, shutdown plan or log as Excel, PDF, Word, CSV or text, or photograph a printed sheet with Scan with camera (hold it flat, close up, in good light). The scanner reads it on this device, matches what it finds to the inputs below, and shows you each value with where it came from before anything changes. Whatever is not in the file you type in by hand. The input template is an Excel sheet with every input listed, which reads back perfectly once filled.</p>
+ <div class="row2"><button class="pri" id="scPick" type="button">Choose file</button><button id="scCamB" type="button">Scan with camera</button><input type="file" id="scanCam" accept="image/*" capture="environment"><button id="scTpl" type="button">Download input template</button><input type="file" id="scanFile" multiple accept=".xlsx,.xlsm,.xls,.ods,.csv,.tsv,.pdf,.docx,.doc,.odt,.txt,.html,.htm,.jpg,.jpeg,.png,.webp,image/*,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/msword,text/plain,text/csv"><span class="note" id="scanSt" role="status" style="margin:0">Nothing read yet. You can pick more than one file.</span></div>
  <div id="scanRev"></div>
 </div>
  <div class="chips" id="vpre"></div>
@@ -1814,6 +1815,8 @@ const SCAN_UNIT={};
 /* match score of a label against a field */
 function scScore(k,lab){const [syn,neg]=SCAN_MAP[k];let best=0;
  for(let i=0;i<syn.length;i++){const p=syn[i];if(scHas(lab,p)){const s=1+p.length/40-(i/200);if(s>best)best=s}}
+ // photos often lose the spaces between words ("Feinburden"): try again with spaces taken out, at a lower score
+ if(!best){const lc=lab.replace(/[^a-z0-9%]/g,'');for(let i=0;i<syn.length;i++){const pc=syn[i].replace(/[^a-z0-9%]/g,'');if(pc.length>=6&&lc.includes(pc)){const s=0.8+pc.length/60-(i/200);if(s>best)best=s}}}
  if(best&&neg.some(w=>scHas(lab,w)||(w.length>2&&lab.includes(w)&&/[^a-z0-9 ]/.test(w))))best=0;
  return best}
 function scDate(v){if(v instanceof Date&&!isNaN(v))return v;if(typeof v=='number'&&v>30000&&v<80000){const d=new Date(Math.round((v-25569)*864e5));return new Date(d.getTime()+d.getTimezoneOffset()*6e4)}
@@ -1844,11 +1847,17 @@ async function scRead(file){const ext=scExt(file.name);const buf=new Uint8Array(
  if(ext=='docx'||ext=='docm'||ext=='odt')return scDocx(buf,ext);
  if(ext=='doc')return scDoc(buf);
  if(['txt','text','md','log','json','xml','html','htm'].includes(ext)||file.type.startsWith('text/')){let t=new TextDecoder().decode(buf);if(/html?|xml/.test(ext))t=t.replace(/<\/(p|div|tr|li|h\d)>/gi,'\n').replace(/<\/t[dh]>/gi,' | ').replace(/<[^>]+>/g,' ');return {rows:scLineRows(t),text:t}}
- if(/^image\//.test(file.type)||['jpg','jpeg','png','heic','webp','bmp'].includes(ext))throw new Error('photo');
+ if(/^image\//.test(file.type)||['jpg','jpeg','png','webp','bmp','gif'].includes(ext))return scOcr(file);
+ if(ext=='heic'||ext=='heif')throw new Error('heic');
  throw new Error('type')}
 function scSplitCsv(l,sep){const out=[];let cur='',q=false;for(let i=0;i<l.length;i++){const ch=l[i];if(q){if(ch=='"'){if(l[i+1]=='"'){cur+='"';i++}else q=false}else cur+=ch}else if(ch=='"')q=true;else if(ch==sep){out.push(cur.trim());cur=''}else cur+=ch}out.push(cur.trim());return out}
 /* text lines become rows by splitting on tabs, pipes, colons or wide gaps */
 function scLineRows(t){return String(t).split(/\r?\n/).map(l=>l.trim()).filter(Boolean).map(l=>l.split(/\t| \| |\s{3,}|(?<=[A-Za-z)\]])\s*[:=]\s+/).map(c=>c.trim()).filter(c=>c!==''))}
+/* one row per line: [label, first number, next word]; drops leading serial numbers; mends OCR slips like 57:5 */
+function scTokRows(t){const num=/^[(\[]?-?\d[\d,]*(\.\d+)?%?[)\],;]?$/;return String(t).split(/\r?\n/).map(l=>{
+ l=l.replace(/(\d)[:;](\d)/g,'$1.$2').replace(/(\d) \. ?(\d)/g,'$1.$2').replace(/\bPCl\b/g,'PCI').replace(/\|/g,' ').trim();if(!l)return null;
+ const tk=l.split(/\s+/);let a=0;while(a<tk.length&&!/[a-z]{2}/i.test(tk[a]))a++;let i=a;while(i<tk.length&&!num.test(tk[i]))i++;
+ if(i>=tk.length||i==a)return null;return [tk.slice(a,i).join(' '),tk[i].replace(/[()\[\],;]+$/,'').replace(/^[(\[]/,''),tk[i+1]||'']}).filter(Boolean)}
 async function scPdf(buf){if(!window.pdfjsLib)throw new Error('PDF reader not loaded');
  const doc=await pdfjsLib.getDocument({data:buf,isEvalSupported:false,useSystemFonts:true}).promise;const rows=[],lines=[];
  for(let p=1;p<=Math.min(doc.numPages,40);p++){const pg=await doc.getPage(p);const tc=await pg.getTextContent();
@@ -1874,6 +1883,56 @@ function scDoc(buf){if(!window.XLSX||!XLSX.CFB)throw new Error('Word reader not 
  const keep=s=>s.split('\u0000').filter(x=>x.replace(/\s/g,'').length>=3&&/[a-z]{2}/i.test(x)).join('\n');const t=(keep(a).length>keep(u).length?keep(a):keep(u)).replace(/\n{2,}/g,'\n');
  return {rows:scLineRows(t),text:t}}
 
+/* common OCR slips on plant data sheets */
+function scOcrFix(t){return String(t||'').replace(/\bPC[)1lL|\]}](?=\s|$)/g,'PCI').replace(/\b([0-9]+)[Oo]([0-9]*)\b/g,'$10$2').replace(/(\d)[:;](\d)/g,'$1.$2').replace(/(^|\n)\s*[|!]\s+/g,'$1').replace(/°\s*C|\b2C\b|\bOC\b/g,'°C')}
+/* photo reader: Tesseract OCR. The Android app carries it in ocr/ (window.NK_OCR_BASE); the web page loads it from the CDN */
+async function scOcr(file){const base=window.NK_OCR_BASE?new URL(window.NK_OCR_BASE,location.href).href:'';
+ if(!window.Tesseract){try{await scJs(base?base+'tesseract.min.js':'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js')}catch(e){throw new Error('noocr')}}
+ const st=$('scanSt');const img=await scImg(file);
+ const opt={logger:m=>{if(m.status&&st)st.textContent=(m.status=='recognizing text'?'Reading the photo… ':'Getting the photo reader ready… ')+Math.round((m.progress||0)*100)+'%'}};
+ if(base){Object.assign(opt,{workerPath:base+'worker.min.js',corePath:base,langPath:base.replace(/\/$/,''),workerBlobURL:false,gzip:true,cacheMethod:'none'})}
+ else Object.assign(opt,{workerPath:'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js',corePath:'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/',langPath:'https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng@1.0.0/4.0.0_best_int'});
+ let w;try{w=await Tesseract.createWorker('eng',1,opt)}catch(e){throw new Error(base?'photo reader could not start':'noocr')}
+ try{await w.setParameters({preserve_interword_spaces:'1',tessedit_pageseg_mode:'6'});
+  // read once; if few label-value lines come out, read again at a smaller size (large or thin print reads better smaller) and keep the better read
+  const read=async cv=>{const {data}=await w.recognize(cv);const t=scOcrFix(data.text);return {t,n:scTokRows(t).length,cf:data.confidence||0}};
+  let best=await read(img);if(best.n<6||best.cf<75){const o=document.createElement('canvas');o.width=Math.round(img.width*0.6);o.height=Math.round(img.height*0.6);const x=o.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(img,0,0,o.width,o.height);
+   if(st)st.textContent='Reading the photo again at another size…';const b2=await read(o);if(b2.n>best.n||(b2.n==best.n&&b2.cf>best.cf))best=b2}
+  const text=best.t;if(text.replace(/\W/g,'').length<6)throw new Error('ocrempty');
+  return {rows:scLineRows(text.replace(/ {2,}/g,'   ')),text,ocr:1}}finally{try{await w.terminate()}catch(e){}}}
+/* photo clean-up before OCR: scale to about 2400 px, grey, then divide by the local background so shadows and uneven light drop out */
+async function scImg(file){const url=URL.createObjectURL(file);try{const im=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(new Error('the photo could not be opened'));i.src=url});
+ const k=Math.min(2,2400/Math.max(im.naturalWidth,im.naturalHeight));const W=Math.max(1,Math.round(im.naturalWidth*k)),H=Math.max(1,Math.round(im.naturalHeight*k));
+ const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,H);x.drawImage(im,0,0,W,H);
+ try{const d=x.getImageData(0,0,W,H),a=d.data,g=new Uint8Array(W*H),I=new Uint32Array((W+1)*(H+1));
+  for(let i=0,j=0;j<g.length;i+=4,j++)g[j]=(a[i]*299+a[i+1]*587+a[i+2]*114)/1000;
+  for(let y=0;y<H;y++){let row=0;for(let xx=0;xx<W;xx++){row+=g[y*W+xx];I[(y+1)*(W+1)+xx+1]=I[y*(W+1)+xx+1]+row}}
+  const r=Math.max(8,Math.round(Math.max(W,H)/40));
+  for(let y=0;y<H;y++){const y0=Math.max(0,y-r),y1=Math.min(H,y+r+1);for(let xx=0;xx<W;xx++){const x0=Math.max(0,xx-r),x1=Math.min(W,xx+r+1);
+   const m=(I[y1*(W+1)+x1]-I[y0*(W+1)+x1]-I[y1*(W+1)+x0]+I[y0*(W+1)+x0])/((y1-y0)*(x1-x0));const q=g[y*W+xx]/Math.max(m,1);
+   const v=Math.max(0,Math.min(255,(q-0.55)/0.35*255));const o=(y*W+xx)*4;a[o]=a[o+1]=a[o+2]=v;a[o+3]=255}}
+  const t=scSkew(a,W,H);if(Math.abs(t)>0.004){x.putImageData(d,0,0);const c2=document.createElement('canvas');c2.width=W;c2.height=H;const x2=c2.getContext('2d');x2.fillStyle='#fff';x2.fillRect(0,0,W,H);
+   x2.translate(W/2,H/2);x2.rotate(-t);x2.drawImage(c,-W/2,-H/2);const d2=x2.getImageData(0,0,W,H);scUnline(d2.data,W,H);x2.setTransform(1,0,0,1,0,0);x2.putImageData(d2,0,0);return c2}
+  scUnline(a,W,H);x.putImageData(d,0,0)}catch(e){}
+ return c}finally{setTimeout(()=>URL.revokeObjectURL(url),1000)}}
+
+/* tilt of the sheet in radians, from the dark pixels: the angle that lines the text rows up best */
+function scSkew(a,W,H){const st=Math.max(1,Math.round(Math.max(W,H)/700)),P=[];for(let y=0;y<H;y+=st)for(let x=0;x<W;x+=st)if(a[(y*W+x)*4]<128)P.push(x,y);
+ if(P.length<200)return 0;let best=0,bs=-1;const n=Math.ceil((W+H)/st)+4;
+ for(let t=-0.12;t<=0.1201;t+=0.003){const h=new Float64Array(n*2),c=Math.cos(t),sn=Math.sin(t);for(let i=0;i<P.length;i+=2){const b=Math.round((P[i+1]*c-P[i]*sn)/st)+n;h[b]++}
+  let sc=0;for(let i=1;i<h.length;i++){const dd=h[i]-h[i-1];sc+=dd*dd}if(sc>bs){bs=sc;best=t}}return best}
+/* rub out the ruled lines of a printed table (long, thin, slightly tilted strokes) so they don't break up the text */
+function scUnline(a,W,H){const N=W*H,dk=new Uint8Array(N);for(let i=0;i<N;i++)dk[i]=a[i*4]<140?1:0;
+ const thin=Math.max(6,Math.round(Math.max(W,H)/300)),er=new Uint8Array(N);
+ const pass=(hz)=>{const A=hz?H:W,B=hz?W:H,id=(p,q)=>hz?p*W+q:q*W+p,th=new Uint8Array(N),L=Math.max(220,Math.round(B/6));
+  // thin: dark pixel whose run across the line direction is short
+  for(let q=0;q<B;q++){let p=0;while(p<A){if(!dk[id(p,q)]){p++;continue}let e=p;while(e<A&&dk[id(e,q)])e++;if(e-p<=thin)for(let k=p;k<e;k++)th[id(k,q)]=1;p=e}}
+  // allow a pixel of tilt (the sheet is straightened first), then look for long runs along the line direction
+  const t2=new Uint8Array(N);for(let p=0;p<A;p++)for(let q=0;q<B;q++)if(th[id(p,q)])for(let k=Math.max(0,p-1);k<=Math.min(A-1,p+1);k++)t2[id(k,q)]=1;
+  for(let p=0;p<A;p++){let q=0;while(q<B){if(!t2[id(p,q)]){q++;continue}const st=q;let last=q,e=q;while(e<B&&e-last<=3){if(t2[id(p,e)])last=e;e++}
+   if(last-st+1>=L)for(let k=st;k<=last;k++)for(let r=Math.max(0,p-1);r<=Math.min(A-1,p+1);r++)if(th[id(r,k)])er[id(r,k)]=1;q=last+1}}};
+ pass(1);pass(0);for(let i=0;i<N;i++)if(er[i]){a[i*4]=a[i*4+1]=a[i*4+2]=255}}
+
 /* ---- turn rows into label/value candidates ---- */
 function scCands(rows,src){const out=[];const isNum=c=>c!==''&&c!=null&&(typeof c=='number'||/^[\s<>~≈]*-?\d[\d,]*(\.\d+)?\s*[a-zA-Z%°³\/.\s]{0,14}$/.test(String(c)));
  const txt=c=>c!==''&&c!=null&&typeof c!='number'&&!(c instanceof Date)&&/[a-zA-Z]{2}/.test(String(c));
@@ -1891,7 +1950,8 @@ function scCands(rows,src){const out=[];const isNum=c=>c!==''&&c!=null&&(typeof 
 function scMatch(cands){const pairs=[];
  Object.keys(SCAN_MAP).forEach(k=>cands.forEach(c=>{const s=scScore(k,c.lab);if(!s)return;
   if(k=='tOff'){const d=scDate(c.raw)||scDate(c.src);if(d)pairs.push({k,s,c,v:localISO(d),note:''});return}
-  const f=scFit(k,scNum(c.raw),c.ctx);if(f)pairs.push({k,s,c,v:f[0],note:f[1]})}));
+  const n=scNum(c.raw);const f=scFit(k,n,c.ctx);if(f){pairs.push({k,s,c,v:f[0],note:f[1]});return}
+  if(c.ocr&&n!=null&&Number.isInteger(n)&&!/[.,]/.test(String(c.raw)))for(const d of [10,100]){const g=scFit(k,n/d,c.ctx);if(g){pairs.push({k,s:s*0.9,c,v:g[0],note:'decimal point added, check',guess:1});break}}}));
  pairs.sort((a,b)=>b.s-a.s||a.c.ord-b.c.ord);const got={},used=new Set();
  pairs.forEach(p=>{const ck=p.c.lab+'|'+p.c.raw;if(got[p.k]||used.has(ck))return;got[p.k]=p;used.add(ck)});return got}
 function scOpts(text){const t=' '+scNorm(text)+' ',got={};SCAN_OPT.forEach(([k,v,ws])=>{if(got[k])return;const w=ws.find(w=>scHas(t,w));if(w)got[k]={v,w}});return got}
@@ -1900,22 +1960,22 @@ function scOpts(text){const t=' '+scNorm(text)+' ',got={};SCAN_OPT.forEach(([k,v
 const scLab=k=>{const f=FLDS.find(f=>f[0]==k);return f?f[1]:k};
 const scUnit=k=>{const f=FLDS.find(f=>f[0]==k);return f?f[2]:''};
 FLDS.forEach(f=>SCAN_UNIT[f[0]]=f[2]);
-async function scanFiles(files){const st=$('scanSt');const names=[...files].map(f=>f.name).join(', ');st.textContent='Reading '+names+'…';$('scanRev').innerHTML='';
+async function scanFiles(files){files=[...files];const st=$('scanSt');const names=[...files].map(f=>f.name).join(', ');st.textContent='Reading '+names+'…';$('scanRev').innerHTML='';
  const cands=[],errs=[];let text='';
- for(const f of files){try{const r=await scRead(f);cands.push(...scCands(r.rows,f.name));cands.push(...scCands(scLineRows(r.text),f.name));text+='\n'+r.text}
-  catch(e){const m=String(e&&e.message||e);errs.push(m=='photo'?`${f.name}: photos and camera scans can't be read yet. Use the Excel, PDF or Word file instead, or type the values in.`:m=='scanpdf'?`${f.name}: this PDF is a scanned picture with no text inside, so it can't be read. Use the original Excel or Word file, or type the values in.`:m=='type'?`${f.name}: this file type can't be read. Use Excel, PDF, Word, CSV or text.`:`${f.name}: could not be read (${m}).`)}}
+ for(const f of files){try{const r=await scRead(f);const nm=f.name+(r.ocr?' (photo)':'');const c0=[...scCands(r.rows,nm),...scCands(scLineRows(r.text),nm),...scCands(scTokRows(r.text),nm)];if(r.ocr)c0.forEach(c=>c.ocr=1);cands.push(...c0);text+='\n'+r.text}
+  catch(e){const m=String(e&&e.message||e);errs.push(m=='heic'?`${f.name}: HEIC photos can't be read. Set the camera to save JPEG, or take the photo with Scan with camera.`:m=='noocr'?`${f.name}: the photo reader needs internet the first time on the web page. The Android app reads photos offline.`:m=='ocrempty'?`${f.name}: no text could be read in this photo. Take it again flat, close up and in good light.`:m=='scanpdf'?`${f.name}: this PDF is a scanned picture with no text inside. Take a photo of the printed page with Scan with camera instead, or use the original Excel or Word file.`:m=='type'?`${f.name}: this file type can't be read. Use Excel, PDF, Word, CSV or text.`:`${f.name}: could not be read (${m}).`)}}
  const got=scMatch(cands),opts=scOpts(text);
  if(got.pr&&got.pr.v===0&&!opts.pci)opts.pci={v:'no',w:'PCI rate 0'};
  if(got.vol){const l=got.vol.c.lab;if(/working/.test(l))opts.volB={v:'working',w:'working volume'};else if(/useful/.test(l))opts.volB={v:'useful',w:'useful volume'}}
  const nOk=files.length-errs.length;
- SCAN={got,opts,errs,names,nOk};renderScan()}
+ SCAN={got,opts,errs,names,nOk,text};renderScan()}
 function renderScan(){const R=$('scanRev'),st=$('scanSt');if(!SCAN){R.innerHTML='';return}const {got,opts,errs}=SCAN;
  const keys=FLDS.map(f=>f[0]).filter(k=>got[k]);const ok=Object.keys(opts).filter(k=>S[k]!=opts[k].v);
  const miss=FLDS.filter(f=>!got[f[0]]&&SCAN_MAP[f[0]]).map(f=>f[0]);
  st.textContent=!SCAN.nOk?'The file could not be read.':keys.length||ok.length?`Found ${keys.length} of ${Object.keys(SCAN_MAP).length} inputs${ok.length?` and ${ok.length} plant option${ok.length>1?'s':''}`:''}. Untick anything that looks wrong, then fill.`:'No matching inputs were found in this file.';
  let h=errs.map(e=>`<p class="note warn">${esc(e)}</p>`).join('');
  if(keys.length||ok.length){h+=`<div class="tw"><table class="stack"><thead><tr><th>Use</th><th>Input</th><th>Value found</th><th>Now</th><th>Where it was found</th></tr></thead><tbody>`+
-  keys.map(k=>{const p=got[k];const cur=S[k]??'';const same=String(cur)===String(p.v);return `<tr><td data-l="Use"><input type="checkbox" data-sc="${k}" ${same?'':'checked'} aria-label="Use ${esc(scLab(k))}"></td><td data-l="Input">${esc(scLab(k))}</td><td data-l="Value found"><b>${esc(k=='tOff'?String(p.v).replace('T',' '):p.v)}</b> ${esc(scUnit(k))}${p.note?` <span class="pill p-m">${esc(p.note)}</span>`:''}</td><td data-l="Now">${cur===''||cur==null?'<i>auto</i>':esc(String(cur).replace('T',' '))}</td><td data-l="Where it was found" class="scsrc">${esc(p.c.src.slice(0,140))}</td></tr>`}).join('')+
+  keys.map(k=>{const p=got[k];const cur=S[k]??'';const same=String(cur)===String(p.v);return `<tr><td data-l="Use"><input type="checkbox" data-sc="${k}" ${same||p.guess?'':'checked'} aria-label="Use ${esc(scLab(k))}"></td><td data-l="Input">${esc(scLab(k))}</td><td data-l="Value found"><b>${esc(k=='tOff'?String(p.v).replace('T',' '):p.v)}</b> ${esc(scUnit(k))}${p.note?` <span class="pill ${p.guess?'p-h':'p-m'}">${esc(p.note)}</span>`:''}</td><td data-l="Now">${cur===''||cur==null?'<i>auto</i>':esc(String(cur).replace('T',' '))}</td><td data-l="Where it was found" class="scsrc">${esc(p.c.src.slice(0,140))}</td></tr>`}).join('')+
   ok.map(k=>{const o=OPTS.find(o=>o[0]==k);const v=o[2].find(x=>x[0]==opts[k].v);return `<tr><td data-l="Use"><input type="checkbox" data-sco="${k}" checked aria-label="Use ${esc(o[1])}"></td><td data-l="Input">${esc(o[1])} (option)</td><td data-l="Value found"><b>${esc(v?v[1]:opts[k].v)}</b></td><td data-l="Now">${esc((o[2].find(x=>x[0]==S[k])||[,''])[1])}</td><td data-l="Where it was found" class="scsrc">word "${esc(opts[k].w)}" in the file</td></tr>`}).join('')+
   `</tbody></table></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="pri" id="scApply">Fill ticked inputs</button><button id="scCancel">Cancel</button></div>`}
  if(miss.length&&SCAN.nOk>0)h+=`<p class="note"><b>Not in the file (${miss.length}), type these in by hand or leave grey ones empty to use the estimate:</b></p><div class="chips">`+miss.map(k=>`<button data-scgo="${k}">${esc(scLab(k))}</button>`).join('')+'</div>';
@@ -1928,10 +1988,11 @@ function scApply(){const {got,opts}=SCAN;let n=0,no=0;
  FLDS.forEach(f=>{const el=$('i_'+f[0]);if(!el)return;el.classList.remove('scgot','scneed');if(filled.has(f[0]))el.classList.add('scgot');else if(SCAN_MAP[f[0]]&&(S[f[0]]==null||S[f[0]]===''))el.classList.add('scneed')});
  const need=document.querySelectorAll('.scneed').length;SCAN=null;$('scanRev').innerHTML='';
  $('scanSt').textContent=`Filled ${n} input${n==1?'':'s'}${no?` and ${no} plant option${no>1?'s':''}`:''} from the file. Green boxes came from the file${need?`; ${need} amber box${need>1?'es':''} still need${need>1?'':'s'} a value or will use the estimate`:''}.`;toast(`Filled ${n+no} from the file`)}
-document.addEventListener('change',e=>{const el=e.target;if(el.id=='scanFile'&&el.files&&el.files.length){scanFiles(el.files).catch(err=>{$('scanSt').textContent='Could not read the file: '+(err&&err.message||err)});el.value=''}});
+document.addEventListener('change',e=>{const el=e.target;if((el.id=='scanFile'||el.id=='scanCam')&&el.files&&el.files.length){scanFiles(el.files).catch(err=>{$('scanSt').textContent='Could not read the file: '+(err&&err.message||err)});el.value=''}});
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  if(b.id=='scApply')scApply();else if(b.id=='scCancel'){SCAN=null;renderScan();$('scanSt').textContent='Nothing was changed.'}
  else if(b.id=='scPick')$('scanFile').click();
+ else if(b.id=='scCamB')$('scanCam').click();
  else if(b.id=='scTpl')scTemplate().catch(()=>toast('Could not make the template.'));
  else if(b.dataset.scgo){const el=$('i_'+b.dataset.scgo);if(el){el.scrollIntoView({behavior:'smooth',block:'center'});setTimeout(()=>el.focus(),350)}}});
 document.addEventListener('input',e=>{const el=e.target;if(el.dataset&&el.dataset.i)el.classList.remove('scneed')});
