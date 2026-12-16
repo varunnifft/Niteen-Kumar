@@ -196,7 +196,13 @@ public class MainActivity extends Activity {
             }
             String name = path.substring(8);
             try {
-                InputStream in = getAssets().open(name);
+                InputStream in;
+                try {
+                    in = getAssets().open(name);
+                } catch (Exception notFound) {
+                    // the build tools may store a .gz asset either way: serve the unzipped data
+                    in = new java.util.zip.GZIPInputStream(getAssets().open(name + ".gz"));
+                }
                 return new WebResourceResponse(mime(name), mime(name).startsWith("text") || mime(name).endsWith("javascript") ? "utf-8" : null, 200, "OK", h, in);
             } catch (Exception e) {
                 return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found", h, null);

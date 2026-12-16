@@ -1890,7 +1890,7 @@ async function scOcr(file){const base=window.NK_OCR_BASE?new URL(window.NK_OCR_B
  if(!window.Tesseract){try{await scJs(base?base+'tesseract.min.js':'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js')}catch(e){throw new Error('noocr')}}
  const st=$('scanSt');const img=await scImg(file);
  const opt={logger:m=>{if(m.status&&st)st.textContent=(m.status=='recognizing text'?'Reading the photo… ':'Getting the photo reader ready… ')+Math.round((m.progress||0)*100)+'%'}};
- if(base){Object.assign(opt,{workerPath:base+'worker.min.js',corePath:base,langPath:base.replace(/\/$/,''),workerBlobURL:false,gzip:true,cacheMethod:'none'})}
+ if(base){Object.assign(opt,{workerPath:base+'worker.min.js',corePath:base,langPath:base.replace(/\/$/,''),workerBlobURL:false,gzip:false,cacheMethod:'none'})}
  else Object.assign(opt,{workerPath:'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js',corePath:'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/',langPath:'https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng@1.0.0/4.0.0_best_int'});
  let w;try{w=await Tesseract.createWorker('eng',1,opt)}catch(e){throw new Error(base?'photo reader could not start':'noocr')}
  try{await w.setParameters({preserve_interword_spaces:'1',tessedit_pageseg_mode:'6'});
