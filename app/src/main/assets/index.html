@@ -184,8 +184,8 @@ input.scneed{border-color:var(--warn)!important;box-shadow:0 0 0 2px var(--warns
  <p class="lead">Every input can be typed in by hand. Leave a grey field empty to use the estimate shown, and tap ? beside any input to see what it is, where to find it, and a typical value. Your entries stay in this browser.</p>
  <div class="card" style="margin-bottom:16px"><h3 style="margin-top:0">Plant options</h3><p class="note" style="margin-top:0">These change the steps, SOPs, HIRA, HAZOP and checklists across the module.</p><div class="opts" id="opts"></div></div>
 <div class="card scan" style="margin-bottom:16px"><h3 style="margin-top:0">Fill inputs from a file</h3>
- <p class="note" style="margin-top:0">Upload your furnace data sheet, shutdown plan or log as Excel, PDF, Word, CSV or text. The scanner reads it on this device, matches what it finds to the inputs below, and shows you each value with where it came from before anything changes. Whatever is not in the file you type in by hand.</p>
- <div class="row2"><button class="pri" id="scPick" type="button">Choose file</button><input type="file" id="scanFile" multiple accept=".xlsx,.xlsm,.xls,.ods,.csv,.tsv,.pdf,.docx,.doc,.odt,.txt,.html,.htm,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/msword,text/plain,text/csv"><span class="note" id="scanSt" role="status" style="margin:0">Nothing read yet. You can pick more than one file.</span></div>
+ <p class="note" style="margin-top:0">Upload your furnace data sheet, shutdown plan or log as Excel, PDF, Word, CSV or text. The scanner reads it on this device, matches what it finds to the inputs below, and shows you each value with where it came from before anything changes. Whatever is not in the file you type in by hand. The input template is an Excel sheet with every input listed, which reads back perfectly once filled.</p>
+ <div class="row2"><button class="pri" id="scPick" type="button">Choose file</button><button id="scTpl" type="button">Download input template</button><input type="file" id="scanFile" multiple accept=".xlsx,.xlsm,.xls,.ods,.csv,.tsv,.pdf,.docx,.doc,.odt,.txt,.html,.htm,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/msword,text/plain,text/csv"><span class="note" id="scanSt" role="status" style="margin:0">Nothing read yet. You can pick more than one file.</span></div>
  <div id="scanRev"></div>
 </div>
  <div class="chips" id="vpre"></div>
@@ -1932,8 +1932,15 @@ document.addEventListener('change',e=>{const el=e.target;if(el.id=='scanFile'&&e
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  if(b.id=='scApply')scApply();else if(b.id=='scCancel'){SCAN=null;renderScan();$('scanSt').textContent='Nothing was changed.'}
  else if(b.id=='scPick')$('scanFile').click();
+ else if(b.id=='scTpl')scTemplate().catch(()=>toast('Could not make the template.'));
  else if(b.dataset.scgo){const el=$('i_'+b.dataset.scgo);if(el){el.scrollIntoView({behavior:'smooth',block:'center'});setTimeout(()=>el.focus(),350)}}});
 document.addEventListener('input',e=>{const el=e.target;if(el.dataset&&el.dataset.i)el.classList.remove('scneed')});
+
+/* blank or current-value template that the scanner reads back exactly */
+async function scTemplate(){await scLoad('x');const rows=[['Input','Unit','Value','What it is']];
+ FLDS.filter(f=>SCAN_MAP[f[0]]).forEach(f=>{let v=S[f[0]];if(f[0]=='tOff'&&v)v=String(v).replace(/(\d{4})-(\d{2})-(\d{2})T(\d{2}:\d{2})/,'$3-$2-$1 $4');rows.push([f[1],f[2],v??'',f[6][0]])});
+ const ws=XLSX.utils.aoa_to_sheet(rows);ws['!cols']=[{wch:42},{wch:22},{wch:16},{wch:70}];const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Inputs');
+ const buf=XLSX.write(wb,{bookType:'xlsx',type:'array'});await saveFile('BF_planner_input_template.xlsx',new Blob([buf]),rows.map(r=>r.join('\t')).join('\n'))}
 
 /* ---------- render helpers ---------- */
 const SECS=[['plan','Plan'],['inputs','Inputs'],['blowdown','Blowdown'],['areas','Other areas'],['filling','Blow-in filling'],['tuyeres','Tuyeres'],['gas','Gas connection'],['ramp','Ramp-up'],['chill','Hearth chilling'],['emerg','Emergencies'],['sop','SOPs'],['hira','HIRA'],['hazop','HAZOP'],['check','Checklists'],['trouble','Problems'],['know','Know your input']];
