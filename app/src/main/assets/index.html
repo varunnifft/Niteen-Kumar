@@ -185,7 +185,7 @@ input.scneed{border-color:var(--warn)!important;box-shadow:0 0 0 2px var(--warns
  <p class="lead">Every input can be typed in by hand. Leave a grey field empty to use the estimate shown, and tap ? beside any input to see what it is, where to find it, and a typical value. Your entries stay in this browser.</p>
  <div class="card" style="margin-bottom:16px"><h3 style="margin-top:0">Plant options</h3><p class="note" style="margin-top:0">These change the steps, SOPs, HIRA, HAZOP and checklists across the module.</p><div class="opts" id="opts"></div></div>
 <div class="card scan" style="margin-bottom:16px"><h3 style="margin-top:0">Fill inputs from a file or photo</h3>
- <p class="note" style="margin-top:0">Upload your furnace data sheet, shutdown plan or log as Excel, PDF, Word, CSV or text, or photograph a printed sheet with Scan with camera (hold it flat, close up, in good light). The scanner reads it on this device, matches what it finds to the inputs below, and shows you each value with where it came from before anything changes. Whatever is not in the file you type in by hand. The input template is an Excel sheet with every input listed, which reads back perfectly once filled.</p>
+ <p class="note" style="margin-top:0">Upload your furnace data sheet, technical specification, shutdown plan or log as Excel, PDF, Word, CSV or text (tables with sizes in mm, units like m³ and bilingual documents are read too), or photograph a printed sheet with Scan with camera (hold it flat, close up, in good light). The scanner reads it on this device, matches what it finds to the inputs below, and shows you each value with where it came from before anything changes. Whatever is not in the file you type in by hand. The input template is an Excel sheet with every input listed, which reads back perfectly once filled.</p>
  <div class="row2"><button class="pri" id="scPick" type="button">Choose file</button><button id="scCamB" type="button">Scan with camera</button><input type="file" id="scanCam" accept="image/*" capture="environment"><button id="scTpl" type="button">Download input template</button><input type="file" id="scanFile" multiple accept=".xlsx,.xlsm,.xls,.ods,.csv,.tsv,.pdf,.docx,.doc,.odt,.txt,.html,.htm,.jpg,.jpeg,.png,.webp,image/*,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/msword,text/plain,text/csv"><span class="note" id="scanSt" role="status" style="margin:0">Nothing read yet. You can pick more than one file.</span></div>
  <div id="scanRev"></div>
 </div>
@@ -1734,38 +1734,38 @@ const VP_CLEAR=['nT','nTH','tD','d','D','d1','hS','hT','hH','hBo','hBe','hSt','h
 /* ---------- smart file scanner: fill inputs from Excel, PDF, Word, CSV or text ---------- */
 /* each entry: synonyms (phrases looked for in a row or line label), words that rule a label out, [min,max] plausible range */
 const SCAN_MAP={
- vol:[['useful volume','working volume','inner volume','internal volume','furnace volume','bf volume','volume of furnace','furnace size','furnace capacity','volume'],['blast','gas','charge','coke','air','oxygen','o2','n2','nitrogen','water','slag','sump','blown','fill','hearth','tuyere','stack','bosh','belly','throat','ladle','torpedo'],[50,6000]],
- nT:[['number of tuyeres','no of tuyeres','nos of tuyeres','no. of tuyeres','tuyere nos','tuyere count','total tuyeres','tuyeres'],['diameter','dia','velocity','open','opened','closed','plugged','size','nose','length','area','cooler','stock','temperature'],[6,48]],
- nTH:[['number of tapholes','no of tapholes','no. of tapholes','taphole nos','tap holes','tapholes','tap hole','taphole'],['length','angle','depth','clay','diameter','dia','drill','time','temperature','level','tuyere'],[1,5]],
+ vol:[['useful volume','working volume','effective volume','bf effective volume','inner volume','internal volume','furnace volume','bf volume','volume of furnace','furnace size','furnace capacity','volume'],['blast','gas','charge','coke','air','oxygen','o2','n2','nitrogen','water','slag','sump','blown','fill','hearth','tuyere','stack','bosh','belly','throat','ladle','torpedo'],[50,6000]],
+ nT:[['number of tuyeres','no of tuyeres','nos of tuyeres','no. of tuyeres','tuyere nos','tuyere count','total tuyeres','tuyeres','=tuyere','=no of tuyere','=nos of tuyere'],['platform','jacket','imaging','camera','peephole','diameter','dia','velocity','open','opened','closed','plugged','size','nose','length','area','cooler','stock','temperature'],[6,48]],
+ nTH:[['number of tapholes','no of tapholes','no. of tapholes','taphole nos','tap holes','tapholes','tap hole','taphole','tap/slaghole','tap/slag hole','taphole/slaghole'],['length','angle','depth','clay','diameter','dia','drill','time','temperature','level','tuyere'],[1,5]],
  tD:[['tuyere nose diameter','tuyere diameter','tuyere dia','tuyere size','tuyere bore','tuyere id','tuyere nose'],['number','nos','count','velocity','length'],[80,200]],
  d:[['hearth diameter','hearth dia','hearth inner diameter','hearth id'],[],[2,16]],
  D:[['belly diameter','belly dia','bosh parallel diameter'],[],[3,18]],
  d1:[['throat diameter','throat dia','stockline diameter','stock line diameter'],[],[2,12]],
- hS:[['sump depth','salamander depth','dead man sump','depth of sump','sump height','sump'],['volume','pit','water'],[0.3,4]],
+ hS:[['sump depth','salamander depth','salamander height','dead man sump','depth of sump','sump height','sump'],['volume','pit','water'],[0.3,4]],
  hT:[['taphole to tuyere','tuyere level above taphole','taphole tuyere distance','tuyere above taphole','tuyere centre line from taphole','tuyere centerline from taphole'],[],[1.5,6]],
  hH:[['hearth height','taphole to top of hearth','height of hearth'],['diameter','dia'],[1.5,7]],
  hBo:[['bosh height','height of bosh'],['angle','diameter','dia'],[1.5,5]],
  hBe:[['belly height','height of belly'],['diameter','dia'],[0.8,4]],
  hSt:[['stack height','shaft height','height of stack','height of shaft'],['angle','diameter','dia','temperature'],[6,25]],
  hTh:[['throat height','height of throat','throat to stockline'],['diameter','dia'],[0.8,3.5]],
- hm:[['hot metal production','hm production','daily production','production per day','production','output','hot metal make','tonnage'],['productivity','slag','plan for','coke','sinter','gas','steam','power'],[100,15000]],
- cr:[['coke rate','dry coke rate','skip coke rate','coke consumption','coke'],['nut','pci','coal','batch','charge','ash','density','csr','cri','moisture','size','blank','m40','m10','fuel','oven','price','stock','t/charge'],[250,750]],
- pr:[['pci rate','coal injection rate','pulverised coal','pulverized coal','coal rate','pci'],['nut','ash','moisture','vm','size','pressure','temperature','flow t/h'],[0,260]],
- Qn:[['cold blast volume','blast volume','blast flow','air blast','cbv','blast rate','wind volume','wind rate','blast'],['temperature','temp','pressure','oxygen','o2','enrichment','moisture','humidity','velocity','kinetic','stove','valve'],[200,9000]],
+ hm:[['hot metal production','hm production','daily average output','average daily output','daily output','daily production','production per day','production','output','hot metal make','tonnage'],['productivity','slag','plan for','coke','sinter','gas','steam','power'],[100,15000]],
+ cr:[['coke rate','coke ratio','dry coke rate','skip coke rate','coke consumption','coke'],['nut','pci','coal','batch','charge','ash','density','csr','cri','moisture','size','blank','m40','m10','fuel','oven','price','stock','t/charge'],[250,750]],
+ pr:[['pci rate','pci ratio','coal ratio','coal injection ratio','coal injection rate','pulverised coal','pulverized coal','coal rate','pci'],['nut','ash','moisture','water','volatile','vm','size','pressure','temperature','flow t/h','grinding','sulfur','sulphur'],[0,260]],
+ Qn:[['cold blast volume','blast volume','blast flow','air blast','cbv','blast rate','wind volume','wind rate','blast'],['temperature','temp','pressure','oxygen','o2','enrichment','moisture','humidity','velocity','kinetic','stove','valve','heating','while','fan','dust','combustion'],[200,9000]],
  BT:[['hot blast temperature','hot blast temp','blast temperature','blast temp','hbt','hb temp','hb temperature'],['pressure','volume','flow','dome'],[700,1350]],
  BP:[['hot blast pressure','blast pressure','hbp','cold blast pressure','hb pressure','cbp'],['top','temperature','volume','differential','delta'],[0.5,5]],
  TP:[['top pressure','top gas pressure','furnace top pressure'],['blast','temperature','differential'],[0,3]],
- o2e:[['oxygen enrichment','o2 enrichment','enrichment','oxygen %','o2 %','oxygen'],['flow','nm3','purity','pressure','lance'],[0,12]],
- fe:[['ore mix fe','burden fe','fe in burden','fe in ore','ore fe','fe content','iron content','total fe','fe(t)','fe t','fet','fe'],['dri','hbi','metallisation','metallization','slag','feo','fe2o3','fe3o4','hot metal','hm','ratio','scrap','mn'],[45,68]],
+ o2e:[['oxygen enrichment','o2 enrichment rate','oxygen enrichment rate','o2 enrichment','enrichment rate','enrichment','oxygen %','o2 %','oxygen'],['flow','nm3','purity','pressure','lance'],[0,12]],
+ fe:[['ore mix fe','charged iron ore grade','iron ore grade','charged ore grade','ore mix grade','burden grade','ore grade','burden fe','fe in burden','fe in ore','ore fe','fe content','iron content','total fe','fe(t)','fe t','fet','fe'],['dri','hbi','metallisation','metallization','slag','feo','fe2o3','fe3o4','hot metal','hm','ratio','scrap','mn'],[45,68]],
  rc:[['coke bulk density','bulk density of coke','coke density'],[],[0.4,0.65]],
  ro:[['ore mix bulk density','ore bulk density','burden bulk density','sinter bulk density','bulk density of ore','ore density','burden density'],['coke'],[1.5,2.6]],
- ash:[['coke ash','ash in coke','ash content','ash'],['sio2','silica','al2o3','coal','pci','fusion'],[6,20]],
+ ash:[['coke ash','coke ashes','ash in coke','ash content','=ash','=ashes'],['sio2','silica','al2o3','coal','pci','fusion'],[6,20]],
  sa:[['sio2 in coke ash','sio2 in ash','silica in ash','ash sio2'],[],[40,65]],
  fc:[['flux available cao + mgo','flux cao + mgo','flux cao+mgo','cao + mgo in flux','cao+mgo in flux','flux available'],[],[30,60]],
  B2:[['normal slag basicity','slag basicity','normal basicity','basicity b2','b2','cao/sio2','basicity'],['final','blowdown','blow down','blow-down','b3','b4','blow in','blow-in','sinter','pellet','target after','filling','mgo','al2o3'],[0.7,1.4]],
  bdB:[['final blowdown basicity','blowdown basicity','blow down basicity','final basicity','blowdown b2','blow down b2'],[],[0.7,1.2]],
- sio:[['ore mix sio2','sio2 in ore','ore sio2','burden sio2','sio2 in burden','sio2'],['ash','slag','coke','hm','hot metal','pci','coal','flux','limestone','dolomite','quartzite'],[2,12]],
- cao:[['ore mix cao','cao in ore','ore cao','burden cao','cao in burden','cao'],['mgo','flux','slag','limestone','dolomite','/','sio2','coke','ash'],[0,15]],
+ sio:[['ore mix sio2','sio2 in ore','ore sio2','burden sio2','sio2 in burden','sio2'],['ash','slag','coke','hm','hot metal','pci','coal','flux','limestone','dolomite','quartzite','smoke','dust','sludge','gas','tio2','fe2o3','refractory','brick','castable'],[2,12]],
+ cao:[['ore mix cao','cao in ore','ore cao','burden cao','cao in burden','cao'],['mgo','flux','slag','limestone','dolomite','/','sio2','coke','ash','smoke','dust','sludge','gas','tio2','fe2o3','refractory','brick','castable'],[0,15]],
  cb:[['coke batch weight','coke batch','coke per charge','coke charge weight','coke base','coke weight per charge','coke t/charge'],['ore','blank','rate'],[1,40]],
  nIn:[['charges in furnace','charges from stockline to tuyere','charges to tuyere','number of charges in furnace','charges stockline to tuyere'],['per hour','per day','rate'],[3,80]],
  tOff:[['planned blast off','blast off','off blast','planned shutdown','shut down date','shutdown date','date of shutdown','shutdown time','blowdown date','blow down date','planned stop'],['duration','hours','period'],null],
@@ -1790,7 +1790,7 @@ const SCAN_OPT=[
 ];
 let SCAN=null;
 const scNorm=t=>String(t??'').toLowerCase().replace(/[³]/g,'3').replace(/[‐-―]/g,'-').replace(/[_]/g,' ').replace(/\s+/g,' ').trim();
-const scHas=(lab,ph)=>{const l=' '+lab.replace(/[^a-z0-9%/+.()]+/g,' ')+' ',p=' '+ph.replace(/[^a-z0-9%/+.()]+/g,' ').trim()+' ';return l.includes(p)};
+const scHas=(lab,ph)=>{const l=' '+lab.replace(/\.(?=\s|$)/g,' ').replace(/[^a-z0-9%/+.()]+/g,' ')+' ',p=' '+ph.replace(/[^a-z0-9%/+.()]+/g,' ').trim()+' ';return l.includes(p)};
 function scNum(v){if(typeof v=='number')return isFinite(v)?v:null;let s=String(v??'').trim();if(!s)return null;
  s=s.replace(/−/g,'-');const m=s.match(/-?\d[\d,]*(?:\.\d+)?|-?\.\d+/);if(!m)return null;let t=m[0];
  if(/^-?\d{1,3}(,\d{3})+(\.\d+)?$/.test(t))t=t.replace(/,/g,'');else if(/^-?\d+,\d{1,2}$/.test(t))t=t.replace(',','.');else t=t.replace(/,/g,'');
@@ -1805,18 +1805,25 @@ function scFit(k,v,ctx){const r=SCAN_MAP[k][2];if(v==null||!r)return null;const 
  else if(k=='hm'&&/t\s*\/\s*h(r|our)?\b|tph|per hour/.test(c)){n=v*24;note='t/h to t/day'}
  else if((k=='BP'||k=='TP')&&(/kpa/.test(c)||(v>(k=='BP'?20:5)&&v<=500))){n=v/100;note='kPa to bar'}
  else if((k=='BP'||k=='TP')&&/mpa/.test(c)){n=v*10;note='MPa to bar'}
+ else if((k=='BP'||k=='TP')&&/kgf?\s*\/\s*cm2|kg\/sq\.?\s*cm|\bat[ag]\b/.test(c)){n=v*0.981;note='kg/cm2 to bar'}
  else if(k=='rep'&&/\bdays?\b/.test(c)){n=v*24;note='days to hours'}
  else if((k=='rc'||k=='ro')&&v>300&&v<3000){n=v/1000;note='kg/m3 to t/m3'}
+ else if(SC_GEO.has(k)&&k!='hT'||k=='hT'){if(/\bmm\b/.test(c)&&v>=50){n=v/1000;note='mm to m'}else if(/\bcm\b/.test(c)&&v>=10){n=v/100;note='cm to m'}else if(v>=100&&!/\bm\b/.test(c)&&inR(v/1000)){n=v/1000;note='read as mm, check'}}
  if(r&&!inR(n))return null;
  const st=(FLDS.find(f=>f[0]==k)||[])[5]||0.001;n=Math.round(n/st)*st;
  if(/%/.test(c)&&!/%/.test(SCAN_UNIT[k]||''))return null;
  return [Math.round(n*1000)/1000,note]}
 const SCAN_UNIT={};
+const SC_UNITW=new Set('mm cm m3 nm3 nm3/min mpa kpa bar kg/t t/d t/day t/h kg/m3 t/m3 nos no. nos. unit units value max min normal design approx about'.split(' '));
+const SC_GEO=new Set(['d','D','d1','hS','hT','hH','hBo','hBe','hSt','hTh']);
 /* match score of a label against a field */
 function scScore(k,lab){const [syn,neg]=SCAN_MAP[k];let best=0;
- for(let i=0;i<syn.length;i++){const p=syn[i];if(scHas(lab,p)){const s=1+p.length/40-(i/200);if(s>best)best=s}}
+ const core=lab.replace(/\.(?=\s|$)/g,' ').split(/\s+/).filter(w=>/[a-z]{3,}/.test(w)&&!SC_UNITW.has(w)).join(' ');
+ for(let i=0;i<syn.length;i++){let p=syn[i];if(p[0]=='='){p=p.slice(1);if(core==p){const s=1+p.length/40-(i/200);if(s>best)best=s}continue}if(scHas(lab,p)){const s=1+p.length/40-(i/200);if(s>best)best=s}}
  // photos often lose the spaces between words ("Feinburden"): try again with spaces taken out, at a lower score
- if(!best){const lc=lab.replace(/[^a-z0-9%]/g,'');for(let i=0;i<syn.length;i++){const pc=syn[i].replace(/[^a-z0-9%]/g,'');if(pc.length>=6&&lc.includes(pc)){const s=0.8+pc.length/60-(i/200);if(s>best)best=s}}}
+ if(!best){const lc=lab.replace(/[^a-z0-9%]/g,'');for(let i=0;i<syn.length;i++){if(syn[i][0]=='=')continue;const pc=syn[i].replace(/[^a-z0-9%]/g,'');if(pc.length>=6&&lc.includes(pc)){const s=0.8+pc.length/60-(i/200);if(s>best)best=s}}}
+// a long sentence is rarely a data label
+ if(best&&lab.split(' ').length>10)best*=0.8;
  if(best&&neg.some(w=>scHas(lab,w)||(w.length>2&&lab.includes(w)&&/[^a-z0-9 ]/.test(w))))best=0;
  return best}
 function scDate(v){if(v instanceof Date&&!isNaN(v))return v;if(typeof v=='number'&&v>30000&&v<80000){const d=new Date(Math.round((v-25569)*864e5));return new Date(d.getTime()+d.getTimezoneOffset()*6e4)}
@@ -1846,21 +1853,21 @@ async function scRead(file){const ext=scExt(file.name);const buf=new Uint8Array(
  if(ext=='pdf')return scPdf(buf);
  if(ext=='docx'||ext=='docm'||ext=='odt')return scDocx(buf,ext);
  if(ext=='doc')return scDoc(buf);
- if(['txt','text','md','log','json','xml','html','htm'].includes(ext)||file.type.startsWith('text/')){let t=new TextDecoder().decode(buf);if(/html?|xml/.test(ext))t=t.replace(/<\/(p|div|tr|li|h\d)>/gi,'\n').replace(/<\/t[dh]>/gi,' | ').replace(/<[^>]+>/g,' ');return {rows:scLineRows(t),text:t}}
+ if(['txt','text','md','log','json','xml','html','htm'].includes(ext)||file.type.startsWith('text/')){let t=new TextDecoder().decode(buf);if(/html?|xml/.test(ext))t=t.replace(/<\/(p|div|tr|li|h\d)>/gi,'\n').replace(/<\/t[dh]>/gi,' | ').replace(/<[^>]+>/g,' ');return {rows:[],text:t}}
  if(/^image\//.test(file.type)||['jpg','jpeg','png','webp','bmp','gif'].includes(ext))return scOcr(file);
  if(ext=='heic'||ext=='heif')throw new Error('heic');
  throw new Error('type')}
 function scSplitCsv(l,sep){const out=[];let cur='',q=false;for(let i=0;i<l.length;i++){const ch=l[i];if(q){if(ch=='"'){if(l[i+1]=='"'){cur+='"';i++}else q=false}else cur+=ch}else if(ch=='"')q=true;else if(ch==sep){out.push(cur.trim());cur=''}else cur+=ch}out.push(cur.trim());return out}
 /* text lines become rows by splitting on tabs, pipes, colons or wide gaps */
-function scLineRows(t){return String(t).split(/\r?\n/).map(l=>l.trim()).filter(Boolean).map(l=>l.split(/\t| \| |\s{3,}|(?<=[A-Za-z)\]])\s*[:=]\s+/).map(c=>c.trim()).filter(c=>c!==''))}
+function scLineRows(t){return String(t).split(/\r?\n/).map(l=>l.trim()).map(l=>l.split(/\t| \| |\s{3,}|(?<=[A-Za-z)\]])\s*[:=]\s+/).map(c=>c.trim()).filter(c=>c!==''))}
 /* one row per line: [label, first number, next word]; drops leading serial numbers; mends OCR slips like 57:5 */
-function scTokRows(t){const num=/^[(\[]?-?\d[\d,]*(\.\d+)?%?[)\],;]?$/;return String(t).split(/\r?\n/).map(l=>{
- l=l.replace(/(\d)[:;](\d)/g,'$1.$2').replace(/(\d) \. ?(\d)/g,'$1.$2').replace(/\bPCl\b/g,'PCI').replace(/\|/g,' ').trim();if(!l)return null;
+function scTokRows(t){const num=/^[(\[]?[<>≤≥~≈±]*-?\d[\d,]*(\.\d+)?%?[)\],;]?$|^[1-9]\/[1-9]$/;return String(t).split(/\r?\n/).map(l=>{
+ l=l.replace(/(\d)[:;](\d)/g,'$1.$2').replace(/(\d) \. ?(\d)/g,'$1.$2').replace(/\bPCl\b/g,'PCI').replace(/\|/g,' ').trim();if(!l)return [];
  const tk=l.split(/\s+/);let a=0;while(a<tk.length&&!/[a-z]{2}/i.test(tk[a]))a++;let i=a;while(i<tk.length&&!num.test(tk[i]))i++;
- if(i>=tk.length||i==a)return null;return [tk.slice(a,i).join(' '),tk[i].replace(/[()\[\],;]+$/,'').replace(/^[(\[]/,''),tk[i+1]||'']}).filter(Boolean)}
+ if(i>=tk.length||i==a)return [];return [tk.slice(a,i).join(' '),tk[i].replace(/[()\[\],;]+$/,'').replace(/^[(\[]/,'').replace(/^[<>≤≥~≈±]+/,'').replace(/\/\d$/,''),/^\(range$/.test(tk[i+1]||'')?tk.slice(i+1,i+5).join(' '):tk[i+1]||'']}).filter(Boolean)}
 async function scPdf(buf){if(!window.pdfjsLib)throw new Error('PDF reader not loaded');
  const doc=await pdfjsLib.getDocument({data:buf,isEvalSupported:false,useSystemFonts:true}).promise;const rows=[],lines=[];
- for(let p=1;p<=Math.min(doc.numPages,40);p++){const pg=await doc.getPage(p);const tc=await pg.getTextContent();
+ for(let p=1;p<=Math.min(doc.numPages,400);p++){if(p%20==0&&typeof $=='function'&&$('scanSt')&&$('scanSt').textContent!=null)$('scanSt').textContent=`Reading page ${p} of ${doc.numPages}…`;const pg=await doc.getPage(p);const tc=await pg.getTextContent();
   const items=tc.items.filter(i=>i.str&&i.str.trim()).map(i=>({s:i.str,x:i.transform[4],y:i.transform[5],w:i.width||0,h:Math.abs(i.transform[3])||8}));
   items.sort((a,b)=>b.y-a.y||a.x-b.x);const grp=[];items.forEach(i=>{const g=grp.find(g=>Math.abs(g.y-i.y)<=Math.max(2,i.h*0.45));if(g){g.it.push(i)}else grp.push({y:i.y,it:[i]})});
   grp.sort((a,b)=>b.y-a.y).forEach(g=>{g.it.sort((a,b)=>a.x-b.x);const cells=[];let cur='',end=null;
@@ -1895,7 +1902,7 @@ async function scOcr(file){const base=window.NK_OCR_BASE?new URL(window.NK_OCR_B
  let w;try{w=await Tesseract.createWorker('eng',1,opt)}catch(e){throw new Error(base?'photo reader could not start':'noocr')}
  try{await w.setParameters({preserve_interword_spaces:'1',tessedit_pageseg_mode:'6'});
   // read once; if few label-value lines come out, read again at a smaller size (large or thin print reads better smaller) and keep the better read
-  const read=async cv=>{const {data}=await w.recognize(cv);const t=scOcrFix(data.text);return {t,n:scTokRows(t).length,cf:data.confidence||0}};
+  const read=async cv=>{const {data}=await w.recognize(cv);const t=scOcrFix(data.text);return {t,n:scTokRows(t).filter(r=>r.length).length,cf:data.confidence||0}};
   let best=await read(img);if(best.n<6||best.cf<75){const o=document.createElement('canvas');o.width=Math.round(img.width*0.6);o.height=Math.round(img.height*0.6);const x=o.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(img,0,0,o.width,o.height);
    if(st)st.textContent='Reading the photo again at another size…';const b2=await read(o);if(b2.n>best.n||(b2.n==best.n&&b2.cf>best.cf))best=b2}
   const text=best.t;if(text.replace(/\W/g,'').length<6)throw new Error('ocrempty');
@@ -1933,27 +1940,76 @@ function scUnline(a,W,H){const N=W*H,dk=new Uint8Array(N);for(let i=0;i<N;i++)dk
    if(last-st+1>=L)for(let k=st;k<=last;k++)for(let r=Math.max(0,p-1);r<=Math.min(A-1,p+1);r++)if(th[id(r,k)])er[id(r,k)]=1;q=last+1}}};
  pass(1);pass(0);for(let i=0;i<N;i++)if(er[i]){a[i*4]=a[i*4+1]=a[i*4+2]=255}}
 
+/* ---- tidy technical documents before reading: bilingual text, units split over lines, ranges, tables with one cell per line ---- */
+function scClean(t){return String(t??'')
+ .replace(/[！-～]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xfee0)).replace(/　/g,' ').replace(/℃/g,'°C').replace(/[²]/g,'2').replace(/[³]/g,'3')
+ .replace(/[ \t]*[⺀-⿿、-〿぀-ヿ㄀-ㇿ㐀-䶿一-鿿가-힯豈-﫿︰-﹏｡-￯]+[ \t]*/g,' ')
+ .replace(/[Øø⌀Φφ](?=\s*\d)/g,' dia ')
+ // "m" then "3" on the next line (a superscript) is m3; same for O2, CO2, SiO2, Al2O3
+ .replace(/\b(N?m|cm|mm)[ \t]*\r?\n[ \t]*([23])(?=[ \t/]|\r?\n|$)/g,'$1$2').replace(/\b(O|CO|SiO|TiO|N)[ \t]*\r?\n[ \t]*([23])\b/g,'$1$2').replace(/\b(Al|Fe)[ \t]*\r?\n?[ \t]*2[ \t]*\r?\n?[ \t]*O[ \t]*\r?\n[ \t]*3\b/g,'$12O3')
+ .replace(/\b(N?m)[ \t]([23])(?=[ \t]+[<>≤≥~]?\d)/g,'$1$2')
+ // thousands written with a space ("7 800", "1 250") become one number
+ .replace(/(^|[^\d.,\s]\s*|[^\S\r\n]{1,3})(?<![\d.,])(\d{1,2})((?:[ \u00a0\u202f]\d{3}){1,2})(?![\d.,]|\s\d)/gm,(m,a,b,c)=>/^\s*$/.test(a)&&a.length==m.length-b.length-c.length&&/(^|\n)\s*$/.test(a)?m:a+b+c.replace(/[ \u00a0\u202f]/g,''))
+ // a range written 1150-1200 or 3–5 (rising, not a date) is read like 3~5
+ .replace(/(?<![A-Za-z\d.\/-])(\d+(?:\.\d+)?)[ \t]?[-–][ \t]?(\d+(?:\.\d+)?)(?![\d.\/-])/g,(m,a,b)=>(+b>+a&&+b<=+a*3)?`${a}~${b}`:m)
+ // ranges like 3~5 become the middle value, keeping the range for the note
+ .replace(/(\d+(?:\.\d+)?)[ \t]*~[ \t]*(\d+(?:\.\d+)?)/g,(m,a,b)=>`${Math.round((+a+ +b)/2*1000)/1000} (range ${a} to ${b})`)
+ // contents lines ("Tuyere platform ..... - 43 -") and bare page numbers
+ .split(/\r?\n/).map(l=>/\.{4,}|(^|\s)-\s?\d{1,3}\s?-\s*$|^\s*page\s+\d+(\s+of\s+\d+)?\s*$/i.test(l)?'':l).join('\n')}
+const SC_SECW=[['coal',/\b(coal|pci|pulveri[sz]ed)\b/],['coke',/\bcoke\b/],['sinter',/\bsinter\b/],['pellet',/\bpellets?\b/],['lump ore',/\blump\b/],['ore',/\biron ore\b|\bore\b/],['flux',/\b(limestone|dolomite|quartzite|flux)\b/]];
+/* joins a label written over several lines with the value on a later line, drops serial numbers, and puts the section
+   ("coke", "coal") in front of short labels like "Ash" so coal ash is not taken as coke ash. Returns lines and plain-sentence counts. */
+function scMerge(t){const out=[],prose=[];let pend=[],sec='',secAt=-99,def=null;const L=String(t).split(/\r?\n/);
+ const flush=()=>{if(def){out.push((def.lab.length?def.lab.join(' ')+' ':'')+def.line);def=null}};
+ const free=/(^|[^A-Za-z0-9.\/])[<>≤≥~≈±]?\d/;
+ L.forEach((raw,li)=>{let l=raw.replace(/\s+$/,'');if(!l.trim())return;
+  const pm=l.match(/\b(\d{1,2})\s+(tuyeres|tapholes|tap holes)\b/i);if(pm)prose.push({lab:'number of '+pm[2].toLowerCase(),raw:pm[1],pos:li/L.length});
+  if(/^\s*(\d+(\.\d+){1,3}\.?|table\b|fig(ure)?\b)/i.test(l)){sec='';}
+  l=l.replace(/^\s*(\(?\d{1,2}[.)）]|\(\d{1,2}\)|\d{1,2})\s+(?=[A-Za-z(%°])/,'');
+  if(/^\s*[(\[]?\d{1,3}[.)\]]?\s*$/.test(l)){if(pend.length&&!def){out.push(pend.join(' ')+' '+l.trim());pend=[]}return}
+  const m=l.search(free);const hasV=m>=0&&/\d/.test(l);
+  if(!hasV){const g=SC_SECW.filter(([n,re])=>re.test(l.toLowerCase()));if(l.split(/\s+/).length<=12&&g.length)
+    {sec=g.length==1||g[0][0]=='lump ore'&&g.length==2&&g[1][0]=='ore'?g[0][0]:'';secAt=li}
+   // a value row with no label of its own takes the label lines just under it (PDF tables with the label wrapped round the value)
+   if(def&&def.lab.length<2){def.lab.push(l.trim());if(def.lab.length==2)flush();return}
+   flush();pend.push(l.trim());if(pend.length>3)pend.shift();return}
+  const labPart=l.slice(0,m+1);const strong=/[A-Za-z]{4,}/.test(labPart.replace(/\b(mm|max|min|nm3|value|unit)\b/gi,''));
+  flush();if(!strong&&!pend.length){def={line:l.trim(),lab:[]};return}
+  let line=strong?l.trim():pend.join(' ')+' '+l.trim();pend=[];
+  if(sec&&li-secAt<40){const lp=line.slice(0,line.search(free)+1).toLowerCase();const words=lp.split(/[^a-z]+/).filter(w=>w.length>=3&&!SC_UNITW.has(w));
+   if(words.length&&words.length<=2&&!SC_SECW.some(([n,re])=>re.test(lp)))line=sec+' '+line}
+  out.push(line)});
+ flush();return {text:out.join('\n'),prose}}
+/* every candidate from one read document */
+function scDocCands(r,nm,fi){fi=fi||0;const rows=(r.rows||[]).map(row=>(row||[]).map(c=>typeof c=='string'?scClean(c).replace(/\s+/g,' ').trim():c));
+ const mg=scMerge(scClean(r.text));const c=[...scCands(rows,nm,fi),...scCands(scLineRows(mg.text),nm,fi),...scCands(scTokRows(mg.text),nm,fi)];
+ mg.prose.forEach(p=>c.push({lab:p.lab,raw:p.raw,ctx:p.lab,src:`${nm}: ${p.raw} ${p.lab.replace('number of ','')} (from the text)`,ord:fi+p.pos,weak:1}));
+ if(r.ocr)c.forEach(x=>x.ocr=1);return c}
+
 /* ---- turn rows into label/value candidates ---- */
-function scCands(rows,src){const out=[];const isNum=c=>c!==''&&c!=null&&(typeof c=='number'||/^[\s<>~≈]*-?\d[\d,]*(\.\d+)?\s*[a-zA-Z%°³\/.\s]{0,14}$/.test(String(c)));
+function scCands(rows,src,base){base=base||0;const out=[],N=rows.length||1;let ri0=0;const od=e=>base+ri0/N+e;const isNum=c=>c!==''&&c!=null&&(typeof c=='number'||/^[\s<>~≈≤≥±]*-?\d[\d,]*(\.\d+)?\s*[a-zA-Z%°³\/.\s]{0,14}$/.test(String(c)));
  const txt=c=>c!==''&&c!=null&&typeof c!='number'&&!(c instanceof Date)&&/[a-zA-Z]{2}/.test(String(c));
- rows.forEach((r,ri)=>{if(!r||!r.length)return;
+ rows.forEach((r,ri)=>{ri0=ri;if(!r||!r.length)return;
   // horizontal: label cells then first value cell
-  let lab=[],i=0;for(;i<r.length;i++){const c=r[i];if(txt(c)&&!isNum(c))lab.push(String(c));else if(lab.length&&(isNum(c)||c instanceof Date||scDate(c)))break;else if(!lab.length&&c!==''&&!txt(c))continue}
-  if(lab.length&&i<r.length){const v=r[i];const unit=[...lab.slice(-1),String(r[i+1]??''),typeof v=='string'?v:''].join(' ');
+  let lab=[],i=0,own=0;for(;i<r.length;i++){const c=r[i];if(txt(c)&&!isNum(c)){lab.push(String(c));if(/(^|\s)[<>≤≥~≈±]?\d[\d,]*(\.\d+)?%?(\s|$)/.test(String(c))){own=1;break}}else if(lab.length&&(isNum(c)||c instanceof Date||scDate(c)))break;else if(!lab.length&&c!==''&&!txt(c))continue}
+  if(!own&&lab.length&&i<r.length){const v=r[i];const unit=[...lab.slice(-1),String(r[i+1]??''),typeof v=='string'?v:''].join(' ');
    // drop leading serial numbers like "1." or "a)"
-   const L=lab.filter(s=>!/^\(?[a-z0-9]{1,3}[.)]$/i.test(s)).join(' ');out.push({lab:scNorm(L),raw:v,ctx:scNorm(unit+' '+L),src:`${src}: ${L} = ${v instanceof Date?v.toLocaleString():v}`,ord:out.length})}
+   const L=lab.filter(s=>!/^\(?[a-z0-9]{1,3}[.)]$/i.test(s)).join(' ');out.push({lab:scNorm(L),raw:v,ctx:scNorm(unit+' '+L),src:`${src}: ${L} = ${v instanceof Date?v.toLocaleString():v}`,ord:od(0)})}
   // inline "label 1460 m3" inside one cell
-  r.forEach(c=>{if(typeof c!='string')return;const m=c.match(/^(.*?[a-zA-Z][^0-9]*?)\s*[:=\-–]?\s*(-?\d[\d,]*(?:\.\d+)?)\s*([a-zA-Z%°³\/.\s]{0,14})$/);if(m&&m[1].trim().length>2)out.push({lab:scNorm(m[1]),raw:m[2],ctx:scNorm(m[3]+' '+m[1]),src:`${src}: ${c}`,ord:out.length})});
+  r.forEach(c=>{if(typeof c!='string')return;const m=c.match(/^(.*?[a-zA-Z][^0-9]*?)\s*[:=\-–]?\s*(?<![A-Za-z0-9.])(-?\d[\d,]*(?:\.\d+)?)\s*([a-zA-Z%°³\/.\s]{0,14})$/);if(m&&m[1].trim().length>2)out.push({lab:scNorm(m[1]),raw:m[2],ctx:scNorm(m[3]+' '+m[1]),src:`${src}: ${c}`,ord:od(1e-6)})});
   // vertical: a text header row followed by a row of values
-  const nx=rows[ri+1];if(nx&&r.filter(txt).length>=2&&nx.filter(c=>isNum(c)).length>=2&&r.filter(c=>isNum(c)).length==0){r.forEach((h,j)=>{if(txt(h)&&nx[j]!==''&&nx[j]!=null&&isNum(nx[j]))out.push({lab:scNorm(h),raw:nx[j],ctx:scNorm(h+' '+nx[j]),src:`${src}: ${h} = ${nx[j]}`,ord:out.length})})}
+  const nx=rows[ri+1];if(nx&&r.filter(txt).length>=2&&nx.filter(c=>isNum(c)).length>=2&&r.filter(c=>isNum(c)).length==0){r.forEach((h,j)=>{if(txt(h)&&nx[j]!==''&&nx[j]!=null&&isNum(nx[j]))out.push({lab:scNorm(h),raw:nx[j],ctx:scNorm(h+' '+nx[j]),src:`${src}: ${h} = ${nx[j]}`,ord:od(2e-6)})})}
  });return out}
 function scMatch(cands){const pairs=[];
  Object.keys(SCAN_MAP).forEach(k=>cands.forEach(c=>{const s=scScore(k,c.lab);if(!s)return;
   if(k=='tOff'){const d=scDate(c.raw)||scDate(c.src);if(d)pairs.push({k,s,c,v:localISO(d),note:''});return}
   const n=scNum(c.raw);const f=scFit(k,n,c.ctx);if(f){pairs.push({k,s,c,v:f[0],note:f[1]});return}
   if(c.ocr&&n!=null&&Number.isInteger(n)&&!/[.,]/.test(String(c.raw)))for(const d of [10,100]){const g=scFit(k,n/d,c.ctx);if(g){pairs.push({k,s:s*0.9,c,v:g[0],note:'decimal point added, check',guess:1});break}}}));
- pairs.sort((a,b)=>b.s-a.s||a.c.ord-b.c.ord);const got={},used=new Set();
- pairs.forEach(p=>{const ck=p.c.lab+'|'+p.c.raw;if(got[p.k]||used.has(ck))return;got[p.k]=p;used.add(ck)});return got}
+ pairs.forEach(p=>{if(p.c.weak)p.s*=0.75;const rg=(String(p.c.src)+' '+p.c.ctx).match(/\(range ([\d.]+) to ([\d.]+)\)/);if(rg&&Math.abs(scNum(p.c.raw)-(+rg[1]+ +rg[2])/2)<1e-9)p.note=(p.note?p.note+', ':'')+`range ${rg[1]} to ${rg[2]}, middle used`});
+ // per field: among candidates within 0.12 of the best score, the one met first in the file wins (spec tables come before later mentions)
+ const by={};pairs.forEach(p=>(by[p.k]=by[p.k]||[]).push(p));const got={},used=new Set();const top=k=>Math.max(...by[k].map(p=>p.s));
+ Object.keys(by).sort((a,b)=>top(b)-top(a)).forEach(k=>{const ps=by[k].filter(p=>!used.has(p.c.lab+'|'+p.c.raw));if(!ps.length)return;const t=Math.max(...ps.map(p=>p.s));
+  const p=ps.filter(p=>p.s>=t-0.12).sort((a,b)=>(a.c.weak?1:0)-(b.c.weak?1:0)||a.c.ord-b.c.ord||b.s-a.s)[0];got[k]=p;used.add(p.c.lab+'|'+p.c.raw)});return got}
 function scOpts(text){const t=' '+scNorm(text)+' ',got={};SCAN_OPT.forEach(([k,v,ws])=>{if(got[k])return;const w=ws.find(w=>scHas(t,w));if(w)got[k]={v,w}});return got}
 
 /* ---- UI ---- */
@@ -1962,11 +2018,11 @@ const scUnit=k=>{const f=FLDS.find(f=>f[0]==k);return f?f[2]:''};
 FLDS.forEach(f=>SCAN_UNIT[f[0]]=f[2]);
 async function scanFiles(files){files=[...files];const st=$('scanSt');const names=[...files].map(f=>f.name).join(', ');st.textContent='Reading '+names+'…';$('scanRev').innerHTML='';
  const cands=[],errs=[];let text='';
- for(const f of files){try{const r=await scRead(f);const nm=f.name+(r.ocr?' (photo)':'');const c0=[...scCands(r.rows,nm),...scCands(scLineRows(r.text),nm),...scCands(scTokRows(r.text),nm)];if(r.ocr)c0.forEach(c=>c.ocr=1);cands.push(...c0);text+='\n'+r.text}
+ for(const f of files){try{const r=await scRead(f);const nm=f.name+(r.ocr?' (photo)':'');const c0=scDocCands(r,nm,files.indexOf(f));if(r.ocr)c0.forEach(c=>c.ocr=1);cands.push(...c0);text+='\n'+r.text}
   catch(e){const m=String(e&&e.message||e);errs.push(m=='heic'?`${f.name}: HEIC photos can't be read. Set the camera to save JPEG, or take the photo with Scan with camera.`:m=='noocr'?`${f.name}: the photo reader needs internet the first time on the web page. The Android app reads photos offline.`:m=='ocrempty'?`${f.name}: no text could be read in this photo. Take it again flat, close up and in good light.`:m=='scanpdf'?`${f.name}: this PDF is a scanned picture with no text inside. Take a photo of the printed page with Scan with camera instead, or use the original Excel or Word file.`:m=='type'?`${f.name}: this file type can't be read. Use Excel, PDF, Word, CSV or text.`:`${f.name}: could not be read (${m}).`)}}
  const got=scMatch(cands),opts=scOpts(text);
  if(got.pr&&got.pr.v===0&&!opts.pci)opts.pci={v:'no',w:'PCI rate 0'};
- if(got.vol){const l=got.vol.c.lab;if(/working/.test(l))opts.volB={v:'working',w:'working volume'};else if(/useful/.test(l))opts.volB={v:'useful',w:'useful volume'}}
+ if(got.vol){const l=got.vol.c.lab;if(/working/.test(l))opts.volB={v:'working',w:'working volume'};else if(/useful|effective/.test(l))opts.volB={v:'useful',w:/effective/.test(l)?'effective volume':'useful volume'}}
  const nOk=files.length-errs.length;
  SCAN={got,opts,errs,names,nOk,text};renderScan()}
 function renderScan(){const R=$('scanRev'),st=$('scanSt');if(!SCAN){R.innerHTML='';return}const {got,opts,errs}=SCAN;
