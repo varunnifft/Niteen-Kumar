@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Sign in · Equipment TPM</title>
+<!-- Equipment TPM 2.1 · Google sign-in page. Host on GitHub Pages at https://varunnifft.github.io/Niteen-Kumar/tpm-google.html
+     The app opens it as tpm-google.html?n=<one-time code>&u=<Supabase project URL>&k=<anon key>&c=<Google client ID>.
+     It shows Google's button, then leaves Google's ID token on the TPM server for the app to collect once. -->
+<style>
+  * { box-sizing: border-box }
+  html, body { margin: 0; min-height: 100%; background: radial-gradient(120% 80% at 50% 0%, #3a2219, #14181d 60%, #0b0e12); color: #eceff2; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif }
+  main { max-width: 420px; margin: 0 auto; padding: 48px 22px; text-align: center }
+  .logo { font: 800 40px/1 system-ui, sans-serif; letter-spacing: .02em }
+  .logo em { font-style: normal; color: #ffb36b }
+  .tag { margin: 8px 0 28px; color: #c3cbd3; font-size: 14px }
+  .card { background: rgba(255,255,255,.06); border: 1px solid #353d47; border-radius: 18px; padding: 24px 20px }
+  h1 { margin: 0 0 6px; font-size: 22px } p { margin: 6px 0; color: #c3cbd3 }
+  #btn { display: flex; justify-content: center; margin: 20px 0 6px; min-height: 44px }
+  .ok { color: #72c784 } .bad { color: #ff8a7a }
+  .back { display: inline-block; margin-top: 18px; padding: 14px 22px; border-radius: 12px; color: #fff; font-weight: 700; text-decoration: none; background: #c8703f }
+  small { display: block; margin-top: 22px; color: #93a0ad; font-size: 12px }
+</style>
+<script src="https://accounts.google.com/gsi/client" async></script>
+</head>
+<body>
+<main>
+  <div class="logo">Equipment <em>TPM</em></div>
+  <div class="tag">Niteen Kumar</div>
+  <div class="card" id="card">
+    <h1 id="t">Sign in with Google</h1>
+    <p id="m">Choose the Google account with the email your admin registered for you.</p>
+    <div id="btn"></div>
+  </div>
+  <small>The TPM app receives only your name and email address from Google, to match you to the staff list.</small>
+</main>
+<script>
+(function () {
+  var q = new URLSearchParams(location.search), n = q.get('n') || '', u = q.get('u') || '', k = q.get('k') || '', c = q.get('c') || '';
+  var $ = function (id) { return document.getElementById(id); };
+  function show(title, msg, cls, back) {
+    $('t').textContent = title; $('m').textContent = msg; $('m').className = cls || ''; $('btn').innerHTML = '';
+    if (back) {
+      var a = document.createElement('a'); a.className = 'back';
+      if (/Android/i.test(navigator.userAgent)) { a.href = 'intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=com.equipment.predictiveanalysis;end'; a.textContent = 'Back to the TPM app'; }
+      else { a.href = '#'; a.textContent = 'Close this tab'; a.onclick = function () { window.close(); return false; }; }
+      $('card').appendChild(a);
+    }
+  }
+  if (!/^[A-Za-z0-9_-]{24,64}$/.test(n) || !/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(u) || !/^[\w.-]{20,}$/.test(k) || !/^[0-9]{6,20}-[a-z0-9]{20,40}\.apps\.googleusercontent\.com$/.test(c)) {
+    show('Open this from the app', 'Start the sign-in from the Equipment TPM app: tap Continue with Google.', 'bad'); return;
+  }
+  function onCredential(resp) {
+    show('Signing you in…', 'Sending your Google sign-in to the TPM app.', '');
+    fetch(u + '/rest/v1/rpc/tpm_google_put', { method: 'POST', headers: { apikey: k, Authorization: 'Bearer ' + k, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_nonce: n, p_token: resp.credential }) })
+      .then(function (r) { if (!r.ok) throw new Error('The TPM server did not accept it (' + r.status + ').'); return r.json(); })
+      .then(function (ok) { if (!ok) throw new Error('This sign-in link is not valid. Start again from the app.'); show('Done', 'Go back to the TPM app. It signs you in within a few seconds.', 'ok', true); })
+      .catch(function (e) { show('Could not sign in', e.message + ' Go back to the app and try again.', 'bad', true); });
+  }
+  (function start() {
+    if (!window.google || !google.accounts || !google.accounts.id) { setTimeout(start, 150); return; }
+    google.accounts.id.initialize({ client_id: c, callback: onCredential, auto_select: false, cancel_on_tap_outside: false, itp_support: true });
+    google.accounts.id.renderButton($('btn'), { theme: 'filled_blue', size: 'large', shape: 'pill', text: 'continue_with', width: 300 });
+    google.accounts.id.prompt();
+  })();
+})();
+</script>
+</body>
+</html>
